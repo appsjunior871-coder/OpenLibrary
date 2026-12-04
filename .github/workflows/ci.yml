@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Valeurs factices, uniquement pour la CI : aucun secret réel ici.
+      # `next build` s'exécute avec NODE_ENV=production et refuse de démarrer
+      # sans AUTH_SECRET fort (voir src/lib/env.ts).
+      APP_URL: http://localhost:3000
+      DATABASE_URL: pglite://memory
+      AUTH_SECRET: ci-placeholder-secret-not-used-in-production-0123456789abcdef
+      TRANSLATION_PROVIDER: none
+      AI_PROVIDER: none
+      OCR_PROVIDER: none
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
