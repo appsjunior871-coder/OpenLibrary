@@ -130,6 +130,6 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 
 1. Parcourir manuellement toute l'administration avec un compte admin (dépôt PDF réel, approbation, publication, modération, cache, audit) et corriger les détails d'UI.
 2. Brancher une vraie clé de traduction en préproduction et valider l'adaptateur choisi.
-3. Ajouter des tests e2e Playwright (lecture/traduction, admin) et une CI (typecheck, tests, build).
+3. Ajouter des tests e2e Playwright (lecture/traduction, admin). La CI (typecheck, tests, build) est en place : `.github/workflows/ci.yml`.
 4. Stockage objet + limiteur partagé pour le déploiement multi-instances.
 5. Recherche plein-texte PostgreSQL.

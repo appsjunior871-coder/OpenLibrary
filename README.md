@@ -1,5 +1,7 @@
 # OpenLibrary
 
+[![CI](https://github.com/appsjunior871-coder/OpenLibrary/actions/workflows/ci.yml/badge.svg)](https://github.com/appsjunior871-coder/OpenLibrary/actions/workflows/ci.yml)
+
 Plateforme académique de lecture de documents PDF avec **traduction à la demande dans le lecteur**.
 
 > Parcours produit : **Recherche → Ouverture du document → Choix de la langue → Traduction à la demande → Lecture.**
@@ -366,6 +368,30 @@ Génère localement trois PDF texte sous licences libres (contenu d'exemple réd
 
 Le limiteur d'usage est en mémoire : avec plusieurs instances, prévoir un stockage partagé (Redis) — voir §26.
 
+### 24.1 Render (configuration fournie)
+
+Le dépôt contient un blueprint [`render.yaml`](render.yaml) prêt à l'emploi : service web Node, base PostgreSQL managée et disque persistant pour les PDF.
+
+**Mise en ligne**
+
+1. [dashboard.render.com](https://dashboard.render.com) → **New** → **Blueprint** → sélectionner ce dépôt.
+2. Render lit `render.yaml` et demande la seule valeur non déduite : `APP_URL`. Saisir `https://<nom-du-service>.onrender.com`.
+3. **Apply**. Render crée la base, puis enchaîne build → migrations → démarrage.
+4. Une fois en ligne, si Render a attribué un autre nom d'hôte que prévu, corriger `APP_URL` et redéployer — une valeur fausse casse la connexion (cookies et CSRF).
+5. Créer le premier administrateur (§22) depuis le **Shell** du service :
+   `npm run admin:create -- --email <email> --name "<nom>"`
+
+`AUTH_SECRET` est généré par Render et n'a pas à être connu. `DATABASE_URL` est injecté depuis la base. Aucune clé de traduction ou d'IA n'est requise : les fournisseurs sont sur `none` et l'application le signale clairement dans l'interface (§25 pour les activer).
+
+**Deux contraintes à connaître**
+
+- **Le plan gratuit ne convient pas au service web.** Son disque est éphémère : les PDF déposés disparaîtraient à chaque redéploiement, redémarrage ou mise en veille (15 min sans trafic). Le blueprint utilise donc `0.5c-512mb`, le plan payant le moins cher acceptant un disque.
+- **La base PostgreSQL gratuite expire 30 jours après sa création**, puis est supprimée avec ses données après 14 jours de sursis. Pour une mise en ligne durable, remplacer `plan: free` par un plan payant (p. ex. `0.1c-256mb`) dans `render.yaml`.
+
+Le disque persistant interdit le passage à plusieurs instances et supprime les déploiements sans coupure : Render arrête l'ancienne instance avant de démarrer la nouvelle, soit quelques secondes d'indisponibilité. Ce n'est pas une régression ici, le limiteur d'usage étant déjà mono-instance (§26).
+
+Pour s'affranchir de ces deux limites, il faut l'adaptateur de stockage objet et le limiteur partagé décrits en §29.
+
 ## 25. Configuration des fournisseurs externes
 
 | Fournisseur | Variables | Remarques |
@@ -430,7 +456,7 @@ Le limiteur d'usage est en mémoire : avec plusieurs instances, prévoir un stoc
 ## 30. Feuille de route
 
 1. Valider les adaptateurs de traduction/IA avec de vraies clés en préproduction ; ajuster les formats de réponse si nécessaire.
-2. Tests e2e Playwright + CI (typecheck, tests, build).
+2. Tests e2e Playwright. ~~CI (typecheck, tests, build)~~ : fait, voir `.github/workflows/ci.yml`.
 3. Stockage objet + limites partagées pour un déploiement horizontal.
 4. Amélioration de l'extraction (colonnes, tableaux) et surlignage du segment traduit dans le PDF.
 5. OCR local optionnel (p. ex. Tesseract) pour réduire la dépendance externe.

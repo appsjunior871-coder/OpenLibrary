@@ -1,0 +1,98 @@
+# Blueprint Render pour OpenLibrary.
+#
+# Déploiement : https://dashboard.render.com → New → Blueprint → choisir ce dépôt.
+# Render lit ce fichier et crée le service web et la base PostgreSQL.
+#
+# Deux contraintes dictent ce fichier :
+#
+#  1. Les PDF déposés sont écrits sur le disque du serveur
+#     (STORAGE_PROVIDER=local est le seul adaptateur implémenté).
+#     Il faut donc un disque persistant, et Render ne l'autorise que sur un
+#     plan PAYANT : un service web gratuit a un disque éphémère, les PDF
+#     seraient perdus à chaque redéploiement, redémarrage ou mise en veille.
+#
+#  2. Un disque persistant interdit le passage à plusieurs instances et
+#     désactive les déploiements sans coupure (Render arrête l'ancienne
+#     instance avant de démarrer la nouvelle : quelques secondes d'indispo).
+#     Ce n'est pas une perte ici : le limiteur d'usage et le single-flight
+#     sont en mémoire et supposent déjà une instance unique (voir §26 du
+#     README).
+
+services:
+  - type: web
+    name: openlibrary
+    runtime: node
+    region: frankfurt # la plus proche ; voir aussi oregon, ohio, virginia, singapore
+    plan: 0.5c-512mb # plan payant le moins cher ; requis pour le disque
+    #
+    # npm ci déclenche le postinstall, qui copie le worker pdf.js dans
+    # public/ — sans lui le lecteur ne démarre pas.
+    buildCommand: npm ci && npm run build
+    #
+    # Les migrations tournent après le build et avant le démarrage.
+    # Si elles échouent, Render annule le déploiement et laisse la version
+    # précédente en ligne.
+    preDeployCommand: npm run db:migrate
+    startCommand: npm start
+
+    disk:
+      name: openlibrary-documents
+      mountPath: /var/data/documents
+      sizeGB: 5 # augmentable à chaud, jamais réductible
+
+    envVars:
+      - key: NODE_VERSION
+        value: "24" # dernière 24.x ; borne haute volontaire
+
+      - key: NODE_ENV
+        value: production
+
+      # URL publique réelle du service, utilisée pour les cookies et la
+      # protection CSRF. Render la demande à la création du blueprint.
+      # Mettre https://openlibrary.onrender.com, puis corriger ici si Render
+      # a attribué un autre nom d'hôte (nom déjà pris).
+      # Une valeur fausse fait échouer la connexion.
+      - key: APP_URL
+        sync: false
+
+      - key: DATABASE_URL
+        fromDatabase:
+          name: openlibrary-db
+          property: connectionString
+
+      # Généré par Render au premier déploiement, puis conservé.
+      # Personne, pas même nous, n'a besoin de le connaître.
+      - key: AUTH_SECRET
+        generateValue: true
+
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: STORAGE_LOCAL_DIR
+        value: /var/data/documents # doit rester égal au mountPath du disque
+      - key: MAX_UPLOAD_BYTES
+        value: "52428800"
+
+      # Fournisseurs externes désactivés par défaut : l'application démarre
+      # sans aucune clé et affiche un message explicite si l'on demande une
+      # traduction ou un résumé. Pour les activer, voir §25 du README.
+      - key: TRANSLATION_PROVIDER
+        value: none
+      - key: AI_PROVIDER
+        value: none
+      - key: OCR_PROVIDER
+        value: none
+
+databases:
+  - name: openlibrary-db
+    databaseName: openlibrary
+    user: openlibrary
+    region: frankfurt # doit être la même région que le service web
+    postgresMajorVersion: "18"
+    #
+    # ⚠️ Le plan gratuit EXPIRE 30 JOURS après sa création : Render supprime
+    #    ensuite la base et toutes ses données, après 14 jours de sursis.
+    #    Il est limité à 1 Go, sans sauvegarde, et une seule base gratuite
+    #    est autorisée par espace de travail.
+    #    Pour une mise en ligne durable, remplacer par un plan payant,
+    #    par exemple :  plan: 0.1c-256mb
+    plan: free
