@@ -63,12 +63,87 @@ class LocalStorageProvider implements StorageProvider {
   }
 }
 
+/**
+ * Vercel Blob, en magasin PRIVÉ.
+ *
+ * Choisi pour les hébergements sans disque persistant (Vercel). Le magasin
+ * privé conserve le modèle de sécurité du projet : aucune URL publique, toute
+ * lecture passe par un appel authentifié que seul le serveur peut émettre.
+ * Le contrôle d'accès reste donc entièrement dans `/api/documents/:id/file`.
+ *
+ * Le paquet est importé dynamiquement : une installation qui utilise le
+ * stockage local n'a pas besoin de `@vercel/blob`.
+ */
+export class VercelBlobStorageProvider implements StorageProvider {
+  readonly name = "vercel-blob";
+
+  private assertKey(key: string) {
+    if (!/^[a-zA-Z0-9/_.-]+$/.test(key) || key.includes("..")) {
+      throw new Error("Clé de stockage invalide.");
+    }
+    return key;
+  }
+
+  async put(key: string, data: Buffer) {
+    const { put } = await import("@vercel/blob");
+    await put(this.assertKey(key), new Blob([new Uint8Array(data)]), {
+      access: "private",
+      // Les clés sont déjà des UUID : pas de collision, et on doit pouvoir
+      // relire l'objet sous exactement la clé enregistrée en base.
+      addRandomSuffix: false,
+      contentType: "application/pdf",
+    });
+  }
+
+  async get(key: string) {
+    const { get } = await import("@vercel/blob");
+    const result = await get(this.assertKey(key), { access: "private" });
+    if (!result || result.statusCode !== 200) {
+      throw new Error(`Objet introuvable dans le stockage : ${key}`);
+    }
+    return Buffer.from(await new Response(result.stream).arrayBuffer());
+  }
+
+  async stream(key: string, range?: { start: number; end: number }) {
+    // Les requêtes Range ne sont pas documentées par Vercel Blob. Plutôt que
+    // d'envoyer un en-tête Range qui pourrait être ignoré en silence — le
+    // serveur renverrait alors le fichier entier que nous traiterions comme un
+    // fragment, donc un PDF corrompu — on lit l'objet et on découpe nous-mêmes.
+    // Correct dans tous les cas, et sans danger tant que MAX_UPLOAD_BYTES reste
+    // modeste (voir la section Vercel du README).
+    const buffer = await this.get(key);
+    const slice = range ? buffer.subarray(range.start, range.end + 1) : buffer;
+    return new Blob([new Uint8Array(slice)]).stream();
+  }
+
+  // `head` et `del` ne prennent pas d'option `access` : ils s'authentifient
+  // par le jeton, qui désigne déjà un magasin privé. Seuls `put` et `get`
+  // doivent déclarer le niveau d'accès de l'objet.
+  async exists(key: string) {
+    const { head } = await import("@vercel/blob");
+    try {
+      await head(this.assertKey(key));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async delete(key: string) {
+    const { del } = await import("@vercel/blob");
+    await del(this.assertKey(key));
+  }
+}
+
 let instance: StorageProvider | null = null;
 
 export function getStorage(): StorageProvider {
   if (instance) return instance;
   const env = getEnv();
   switch (env.STORAGE_PROVIDER) {
+    case "vercel-blob":
+      instance = new VercelBlobStorageProvider();
+      break;
     case "local":
     default:
       instance = new LocalStorageProvider(path.resolve(process.cwd(), env.STORAGE_LOCAL_DIR));

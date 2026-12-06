@@ -392,6 +392,54 @@ Le disque persistant interdit le passage à plusieurs instances et supprime les 
 
 Pour s'affranchir de ces deux limites, il faut l'adaptateur de stockage objet et le limiteur partagé décrits en §29.
 
+### 24.2 Vercel (MVP)
+
+Vercel n'a **pas de disque persistant** : le système de fichiers est en lecture seule, hormis un `/tmp` propre à chaque instance et effacé à son arrêt. `STORAGE_PROVIDER=local` y est donc impossible — l'application refuse de démarrer si on l'y configure.
+
+Le dépôt fournit à la place `STORAGE_PROVIDER=vercel-blob`, qui écrit dans un magasin **Vercel Blob privé**. Le modèle de sécurité est préservé : aucune URL publique, et toute lecture reste soumise au contrôle d'accès de `/api/documents/:id/file`.
+
+**Mise en ligne**
+
+1. Créer le projet Vercel à partir de ce dépôt GitHub.
+2. **Storage → Create → Blob**, en mode **Private** (le mode ne peut plus être changé ensuite), puis connecter le magasin au projet : les variables d'authentification sont injectées automatiquement.
+3. Ajouter un PostgreSQL depuis le Marketplace (Neon par exemple) et le connecter : il fournit `DATABASE_URL`.
+4. Renseigner les variables d'environnement du projet :
+
+   | Variable | Valeur |
+   |---|---|
+   | `APP_URL` | l'URL HTTPS publique du projet |
+   | `AUTH_SECRET` | 64 caractères hexadécimaux aléatoires (voir `.env.example`) |
+   | `STORAGE_PROVIDER` | `vercel-blob` |
+   | `MAX_UPLOAD_BYTES` | `4000000` |
+   | `TRANSLATION_PROVIDER`, `AI_PROVIDER`, `OCR_PROVIDER` | `none` |
+
+5. Déployer.
+6. Vercel n'offre pas de shell distant. Les scripts d'administration se lancent **depuis ta machine, branchés sur la base de production** :
+
+   ```bash
+   vercel env pull .env.production.local   # récupère DATABASE_URL et le jeton Blob
+   npm run db:migrate
+   npm run admin:create -- --email <email> --name "<nom>"
+   npm run db:seed                         # facultatif : 3 PDF d'exemple
+   ```
+
+**Trois limites à connaître**
+
+- **4,5 Mo par requête.** C'est un plafond de la plateforme, pas de l'application : au-delà, Vercel renvoie `413` avant même que le code s'exécute. D'où `MAX_UPLOAD_BYTES=4000000`. L'interface d'administration affiche cette taille à l'utilisateur, et l'application refuse de démarrer sur Vercel si la valeur est plus haute — mieux vaut échouer au déploiement qu'à la première publication. Porter cette limite à 50 Mo suppose de faire téléverser le navigateur **directement** vers le stockage objet, ce que décrit la §29.
+- **Requêtes Range.** Vercel Blob ne les documente pas. Le fournisseur lit donc l'objet et découpe lui-même le fragment demandé, ce qui est correct dans tous les cas et sans conséquence tant que les fichiers restent sous quelques mégaoctets. Un stockage S3-compatible permettrait des lectures partielles réelles.
+- **Plan Hobby : usage non commercial.** Convient à un projet académique.
+
+### 24.3 Render ou Vercel ?
+
+| | Render | Vercel |
+|---|---|---|
+| Taille des PDF | 50 Mo | 4 Mo |
+| Disque | persistant | aucun, stockage objet |
+| Scripts d'admin | shell distant intégré | depuis ta machine |
+| Coût | service web payant | paliers gratuits |
+
+Render convient à un usage réel, Vercel à une démonstration ou un MVP.
+
 ## 25. Configuration des fournisseurs externes
 
 | Fournisseur | Variables | Remarques |
@@ -413,7 +461,7 @@ Pour s'affranchir de ces deux limites, il faut l'adaptateur de stockage objet et
 - Extraction de texte heuristique : les PDF à colonnes multiples, tableaux ou formules peuvent produire des segments mal ordonnés.
 - Pas d'OCR embarqué : les PDF numérisés nécessitent un fournisseur OCR externe, sinon message explicite.
 - Recherche catalogue par `ILIKE` (pas d'index plein-texte ni de pertinence).
-- Stockage local uniquement (`STORAGE_PROVIDER=local`).
+- Stockage : disque local (`local`) ou Vercel Blob privé (`vercel-blob`). Pas encore d'adaptateur S3-compatible (§29).
 - Pas d'envoi d'e-mail (pas de vérification d'adresse ni de réinitialisation de mot de passe).
 - Pas de tests end-to-end navigateur automatisés (Playwright) ; la vérification navigateur a été manuelle (§28).
 - Langues d'interface : FR et EN uniquement.

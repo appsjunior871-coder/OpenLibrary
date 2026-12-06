@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hashPassword, verifyPassword, validatePasswordStrength } from "@/lib/auth/password";
 import { reconstructText, segmentText, isTranslatableText, looksLikePdf, inspectPdf, extractPagesText } from "@/lib/pdf/extract";
 import { buildSimplePdf, buildImageOnlyPdf } from "@/lib/pdf/test-pdf";
@@ -6,6 +6,7 @@ import { canEditDocument, roleHas } from "@/lib/authz/permissions";
 import { checkRateLimit, resetRateLimits } from "@/lib/rate-limit";
 import { hashSegment } from "@/lib/services/translation";
 import { buildSummaryPrompt } from "@/lib/providers/ai";
+import { VercelBlobStorageProvider } from "@/lib/providers/storage";
 
 describe("Mots de passe", () => {
   it("hache et vérifie avec scrypt, jamais en clair", async () => {
@@ -91,5 +92,84 @@ describe("Cache et limites", () => {
     expect(system).toMatch(/Never invent/);
     expect(system).toContain("French");
     expect(user).toContain("pages 1 to 2");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stockage Vercel Blob
+// ---------------------------------------------------------------------------
+// `vi.mock` est hissé en tête de module : son usine ne peut pas voir une
+// variable déclarée plus bas. `vi.hoisted` crée l'état partagé au même niveau.
+const blob = vi.hoisted(() => ({
+  store: new Map<string, Buffer>(),
+  calls: [] as Record<string, unknown>[],
+}));
+
+vi.mock("@vercel/blob", () => ({
+  put: async (pathname: string, body: Blob, options: Record<string, unknown>) => {
+    blob.calls.push({ fn: "put", pathname, ...options });
+    blob.store.set(pathname, Buffer.from(await body.arrayBuffer()));
+    return { pathname, url: `https://x.private.blob.vercel-storage.com/${pathname}` };
+  },
+  get: async (pathname: string, options: Record<string, unknown>) => {
+    blob.calls.push({ fn: "get", pathname, ...options });
+    const data = blob.store.get(pathname);
+    if (!data) return null;
+    return { statusCode: 200, stream: new Blob([new Uint8Array(data)]).stream() };
+  },
+  head: async (pathname: string) => {
+    if (!blob.store.has(pathname)) throw new Error("BlobNotFoundError");
+    return { pathname };
+  },
+  del: async (pathname: string) => {
+    blob.store.delete(pathname);
+  },
+}));
+
+describe("Stockage Vercel Blob", () => {
+  /**
+   * Le magasin est privé : aucune URL publique, toute lecture passe par le
+   * serveur. Ces tests vérifient le contrat que `/api/documents/:id/file`
+   * attend du fournisseur, en particulier le découpage Range — Vercel Blob ne
+   * documentant pas les requêtes Range, nous les traitons nous-mêmes.
+   */
+  const provider = new VercelBlobStorageProvider();
+  const key = "ab/abcdef12-3456-7890-abcd-ef1234567890.pdf";
+  const content = Buffer.from("0123456789ABCDEF", "utf8");
+
+  it("écrit en accès privé, sans suffixe aléatoire", async () => {
+    await provider.put(key, content);
+    const put = blob.calls.find((c) => c.fn === "put");
+    expect(put?.access).toBe("private");
+    // La clé enregistrée en base doit rester relisible telle quelle.
+    expect(put?.addRandomSuffix).toBe(false);
+    expect(put?.pathname).toBe(key);
+  });
+
+  it("relit exactement les octets écrits", async () => {
+    expect((await provider.get(key)).equals(content)).toBe(true);
+    expect(blob.calls.some((c) => c.fn === "get" && c.access === "private")).toBe(true);
+  });
+
+  it("découpe les requêtes Range en incluant l'octet de fin", async () => {
+    // HTTP Range est inclusif aux deux bornes : 2-5 fait quatre octets.
+    const stream = await provider.stream(key, { start: 2, end: 5 });
+    const got = Buffer.from(await new Response(stream).arrayBuffer());
+    expect(got.toString()).toBe("2345");
+    expect(got.length).toBe(4);
+  });
+
+  it("renvoie tout le fichier sans Range", async () => {
+    const stream = await provider.stream(key);
+    const got = Buffer.from(await new Response(stream).arrayBuffer());
+    expect(got.equals(content)).toBe(true);
+  });
+
+  it("signale un objet absent et refuse une clé douteuse", async () => {
+    expect(await provider.exists(key)).toBe(true);
+    await expect(provider.get("ab/inconnu.pdf")).rejects.toThrow();
+    await expect(provider.put("../../etc/passwd", content)).rejects.toThrow("Clé de stockage invalide.");
+    await provider.delete(key);
+    expect(await provider.exists(key)).toBe(false);
   });
 });

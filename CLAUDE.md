@@ -40,7 +40,7 @@ src/lib/db            schema.ts, client.ts (getDb, getDbHandle, setDbHandleForTe
 src/lib/http          api.ts (json, errorResponse, assertSameOrigin, route, protectedRoute, parseJson, parseQuery), errors.ts, serializers.ts
 src/lib/i18n          dictionaries.ts (FR/EN), server.ts (getT, getUiLocale)
 src/lib/pdf           extract.ts (inspectPdf, extractPagesText, segmentText), test-pdf.ts
-src/lib/providers     translation/{deepl,libretranslate,openai,mock}, ai/, ocr/, storage/
+src/lib/providers     translation/{deepl,libretranslate,openai,mock}, ai/, ocr/, storage/ (local | vercel-blob)
 src/lib/services      auth, documents, translation, summary, activity, admin, audit, languages
 src/lib/validation    schémas Zod (auth, documents, activity)
 scripts/              migrate.ts, create-admin.ts, seed.ts, copy-pdf-worker.mjs
@@ -58,7 +58,8 @@ drizzle/              migrations + meta
 - Textes UI dans `src/lib/i18n/dictionaries.ts` (FR et EN à la fois). Le lecteur reçoit `t` en prop.
 - RTL : appliquer `dir="rtl"` sur le conteneur du texte traduit, jamais sur `<html>`.
 - Encodage des fichiers : UTF-8 **sans BOM**. Éviter les réécritures de fichiers via PowerShell `Set-Content` (risque de mojibake) ; utiliser les outils d'édition.
-- Ne pas committer `.env.local`, `.data/`, `storage/`, `public/pdf.worker.min.mjs` (déjà dans `.gitignore`).
+- Ne pas committer `.env.local`, `.data/`, `/storage/`, `public/pdf.worker.min.mjs` (déjà dans `.gitignore`).
+- Les motifs du `.gitignore` visant la racine sont **ancrés** (`/storage/`, `/.data/`). Ne jamais retirer le `/` : un motif nu `storage/` avale aussi `src/lib/providers/storage/`, qui a ainsi été absent du dépôt pendant des mois.
 
 ## Règles de sécurité non négociables
 

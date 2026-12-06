@@ -10,7 +10,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1).default("pglite://./.data/pglite"),
   AUTH_SECRET: z.string().min(16).default("insecure-dev-secret-change-me-please-32chars"),
 
-  STORAGE_PROVIDER: z.enum(["local"]).default("local"),
+  STORAGE_PROVIDER: z.enum(["local", "vercel-blob"]).default("local"),
   STORAGE_LOCAL_DIR: z.string().default("./storage/documents"),
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(50 * 1024 * 1024),
 
@@ -54,6 +54,25 @@ export function getEnv(): Env {
     if (env.TRANSLATION_PROVIDER === "mock" || env.AI_PROVIDER === "mock") {
       throw new Error("Les fournisseurs 'mock' sont interdits en production.");
     }
+    if (env.STORAGE_PROVIDER === "local") {
+      // Vercel n'a pas de disque persistant : /tmp est propre à une instance
+      // et disparaît à son arrêt. Les PDF seraient perdus sans prévenir.
+      if (process.env.VERCEL) {
+        throw new Error(
+          "STORAGE_PROVIDER=local est impossible sur Vercel (pas de disque persistant). Utiliser 'vercel-blob'.",
+        );
+      }
+    }
+  }
+  // Vercel refuse les corps de requête au-delà de 4,5 Mo (413
+  // FUNCTION_PAYLOAD_TOO_LARGE). Sans ce contrôle, l'interface annoncerait une
+  // taille maximale que la plateforme rejetterait, et le dépôt échouerait sans
+  // explication. Vérifié hors production aussi : autant le voir en local.
+  if (process.env.VERCEL && env.MAX_UPLOAD_BYTES > 4_000_000) {
+    throw new Error(
+      `MAX_UPLOAD_BYTES (${env.MAX_UPLOAD_BYTES}) dépasse ce que Vercel accepte dans une requête. ` +
+        "Fixer 4000000 au plus, ou déposer les fichiers directement vers le stockage objet.",
+    );
   }
   cached = env;
   return env;
