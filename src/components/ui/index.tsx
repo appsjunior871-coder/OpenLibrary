@@ -5,7 +5,7 @@ export function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "accent";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "accent" | "onDark" | "gold";
 type ButtonSize = "sm" | "md" | "lg";
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -14,6 +14,10 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost: "bg-transparent text-slate-700 hover:bg-slate-100 disabled:text-slate-400",
   danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
   accent: "bg-accent-500 text-white hover:bg-accent-600 disabled:bg-accent-400/60",
+  // Les deux suivantes ne valent que sur une surface indigo : en-tete, pied de
+  // page, bandeau d'accueil. Sur fond clair elles n'ont pas de contraste.
+  onDark: "bg-transparent text-cream-50/85 hover:bg-cream-50/10 hover:text-cream-50 disabled:text-cream-50/40",
+  gold: "bg-gold-400 text-indigo-deep hover:bg-gold-300 disabled:bg-gold-400/50",
 };
 const sizeClasses: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-sm gap-1.5",

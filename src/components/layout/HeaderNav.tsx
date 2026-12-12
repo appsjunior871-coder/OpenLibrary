@@ -49,7 +49,7 @@ export function HeaderNav({ links, user, locale, labels }: Props) {
             aria-current={active ? "page" : undefined}
             className={cx(
               "rounded-md px-3 py-2 text-sm font-medium",
-              active ? "bg-brand-50 text-brand-800" : "text-slate-700 hover:bg-slate-100",
+              active ? "bg-cream-50/15 text-gold-300" : "text-cream-50/80 hover:bg-cream-50/10 hover:text-cream-50",
             )}
           >
             {l.label}
@@ -60,14 +60,14 @@ export function HeaderNav({ links, user, locale, labels }: Props) {
   );
 
   const localeSwitch = (
-    <div className="flex items-center rounded-md border border-slate-200 text-xs" role="group" aria-label="Interface language">
+    <div className="flex items-center rounded-md border border-gold-400/40 text-xs" role="group" aria-label="Interface language">
       {["fr", "en"].map((l) => (
         <button
           key={l}
           type="button"
           onClick={() => switchLocale(l)}
           aria-pressed={locale === l}
-          className={cx("px-2 py-1 uppercase", locale === l ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100")}
+          className={cx("px-2 py-1 uppercase", locale === l ? "bg-gold-400 text-indigo-deep" : "text-cream-50/70 hover:bg-cream-50/10")}
         >
           {l}
         </button>
@@ -77,22 +77,22 @@ export function HeaderNav({ links, user, locale, labels }: Props) {
 
   const authActions = user ? (
     <div className="flex items-center gap-2">
-      <Link href="/dashboard/settings" className={buttonClasses("ghost", "sm")} onClick={() => setOpen(false)} title={labels.settings}>
+      <Link href="/dashboard/settings" className={buttonClasses("onDark", "sm")} onClick={() => setOpen(false)} title={labels.settings}>
         <Settings className="h-4 w-4" aria-hidden="true" />
         <span className="max-w-[10rem] truncate">{user.displayName}</span>
       </Link>
-      <button type="button" onClick={logout} className={buttonClasses("secondary", "sm")}>
+      <button type="button" onClick={logout} className={buttonClasses("onDark", "sm")}>
         <LogOut className="h-4 w-4" aria-hidden="true" />
         {labels.logout}
       </button>
     </div>
   ) : (
     <div className="flex items-center gap-2">
-      <Link href="/login" className={buttonClasses("ghost", "sm")} onClick={() => setOpen(false)}>
+      <Link href="/login" className={buttonClasses("onDark", "sm")} onClick={() => setOpen(false)}>
         <UserCircle2 className="h-4 w-4" aria-hidden="true" />
         {labels.login}
       </Link>
-      <Link href="/register" className={buttonClasses("primary", "sm")} onClick={() => setOpen(false)}>
+      <Link href="/register" className={buttonClasses("gold", "sm")} onClick={() => setOpen(false)}>
         {labels.register}
       </Link>
     </div>
@@ -109,7 +109,7 @@ export function HeaderNav({ links, user, locale, labels }: Props) {
       </div>
       <button
         type="button"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 md:hidden"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-cream-50/85 hover:bg-cream-50/10 md:hidden"
         aria-expanded={open}
         aria-controls="mobile-nav"
         aria-label={open ? labels.closeMenu : labels.openMenu}
@@ -118,11 +118,11 @@ export function HeaderNav({ links, user, locale, labels }: Props) {
         {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
       {open && (
-        <div id="mobile-nav" className="absolute inset-x-0 top-16 border-b border-slate-200 bg-white p-4 shadow-lg md:hidden">
+        <div id="mobile-nav" className="absolute inset-x-0 top-16 border-b border-gold-400/30 bg-indigo-deep p-4 shadow-lg md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Navigation mobile">
             {navLinks}
           </nav>
-          <div className="mt-4 flex flex-col gap-3 border-t border-slate-200 pt-4">
+          <div className="mt-4 flex flex-col gap-3 border-t border-cream-50/15 pt-4">
             {localeSwitch}
             {authActions}
           </div>

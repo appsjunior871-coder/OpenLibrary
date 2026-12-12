@@ -13,12 +13,12 @@ export async function SiteHeader() {
     ...(user && isStaff(user.role) ? [{ href: "/admin", label: t.nav.admin }] : []),
   ];
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <a href="#main" className="sr-only-focusable fixed left-2 top-2 z-50 rounded bg-brand-700 px-3 py-2 text-sm text-white">
+    <header className="sticky top-0 z-30 border-b border-gold-400/30 bg-indigo-deep/95 backdrop-blur">
+      <a href="#main" className="sr-only-focusable fixed left-2 top-2 z-50 rounded bg-gold-400 px-3 py-2 text-sm font-medium text-indigo-deep">
         {t.nav.skipToContent}
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Logo />
+        <Logo tone="dark" />
         <HeaderNav
           links={links}
           user={user ? { displayName: user.displayName } : null}

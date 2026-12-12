@@ -1,6 +1,20 @@
 import Link from "next/link";
 
-export function Logo({ withTagline = false, className = "" }: { withTagline?: boolean; className?: string }) {
+/**
+ * `tone` dit sur quelle surface le logo se pose. Le dessin ne change pas ;
+ * seul le lettrage s'adapte, faute de quoi le bleu de marque disparaitrait
+ * sur l'indigo de l'en-tete et du pied de page.
+ */
+export function Logo({
+  withTagline = false,
+  className = "",
+  tone = "light",
+}: {
+  withTagline?: boolean;
+  className?: string;
+  tone?: "light" | "dark";
+}) {
+  const dark = tone === "dark";
   return (
     <Link href="/" className={`flex items-center gap-2.5 ${className}`} aria-label="OpenLibrary — accueil">
       <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true" className="shrink-0">
@@ -16,10 +30,12 @@ export function Logo({ withTagline = false, className = "" }: { withTagline?: bo
         </defs>
       </svg>
       <span className="leading-tight">
-        <span className="block text-lg font-bold tracking-tight text-brand-800">
-          Open<span className="text-brand-600">Library</span>
+        <span className={`block text-lg font-bold tracking-tight ${dark ? "text-cream-50" : "text-brand-800"}`}>
+          Open<span className={dark ? "text-gold-400" : "text-brand-600"}>Library</span>
         </span>
-        {withTagline && <span className="block text-xs text-slate-500">L&apos;accès libre à la connaissance</span>}
+        {withTagline && (
+          <span className={`block text-xs ${dark ? "text-cream-50/60" : "text-slate-500"}`}>L&apos;accès libre à la connaissance</span>
+        )}
       </span>
     </Link>
   );

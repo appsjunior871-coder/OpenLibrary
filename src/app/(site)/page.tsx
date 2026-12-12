@@ -6,6 +6,7 @@ import { getCatalogFacets, listFeaturedDocuments } from "@/lib/services/document
 import { listActiveTranslationLanguages } from "@/lib/services/languages";
 import { Card, EmptyState } from "@/components/ui";
 import { DocumentCard } from "@/components/DocumentCard";
+import { WovenBand } from "@/components/layout/WovenBand";
 
 export const dynamic = "force-dynamic";
 
@@ -31,21 +32,7 @@ export default async function HomePage() {
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-indigo-deep/80 via-indigo-night/65 to-indigo-deep/90" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-4 rounded-sm border border-gold-400/50 sm:inset-6" />
 
-        {/*
-          Bande tissee : rappel du kente, pose en lisiere haute du panneau.
-          Les largeurs inegales evitent la regularite d'une frise imprimee.
-        */}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-2">
-          <span className="flex-[1] bg-gold-400" />
-          <span className="flex-[4] bg-indigo-deep" />
-          <span className="flex-[1] bg-gold-600" />
-          <span className="flex-[2] bg-indigo-deep" />
-          <span className="flex-[1] bg-gold-400" />
-          <span className="flex-[5] bg-indigo-deep" />
-          <span className="flex-[1] bg-gold-600" />
-          <span className="flex-[3] bg-indigo-deep" />
-          <span className="flex-[1] bg-gold-400" />
-        </div>
+        <WovenBand className="absolute inset-x-0 top-0" />
 
         <div className="relative flex min-h-[32rem] flex-col justify-between gap-10 px-8 py-14 sm:px-14 sm:py-16 lg:min-h-[36rem]">
           <p className="text-center text-xs uppercase tracking-[0.3em] text-gold-400">{t.app.tagline}</p>
