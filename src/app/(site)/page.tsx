@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
 import { getCatalogFacets, listFeaturedDocuments } from "@/lib/services/documents";
 import { listActiveTranslationLanguages } from "@/lib/services/languages";
-import { ButtonLink, Card, EmptyState, Input } from "@/components/ui";
+import { Card, EmptyState } from "@/components/ui";
 import { DocumentCard } from "@/components/DocumentCard";
 
 export const dynamic = "force-dynamic";
@@ -21,48 +21,76 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-20">
-      {/* Hero */}
-      <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand-600">{t.app.tagline}</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">{t.home.heroTitle}</h1>
-          <p className="mt-5 max-w-xl text-base text-slate-600 sm:text-lg">{t.home.heroBody}</p>
-          <form action="/catalog" method="get" role="search" className="mt-8 flex max-w-xl gap-2">
-            <label htmlFor="home-search" className="sr-only">
-              {t.common.search}
-            </label>
-            <Input id="home-search" name="q" placeholder={t.common.searchPlaceholder} className="h-12 text-base" />
-            <button type="submit" className="inline-flex h-12 items-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-medium text-white hover:bg-brand-700">
-              <Search className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">{t.common.search}</span>
-            </button>
-          </form>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink href="/catalog" variant="secondary">
-              {t.home.ctaCatalog}
-            </ButtonLink>
+      {/* Hero : panneau sombre pleine largeur, photographique si public/hero.jpg existe. */}
+      <section className="relative -mx-4 overflow-hidden bg-[#141009] sm:-mx-6 sm:rounded-2xl lg:-mx-8">
+        {/*
+          La photo est facultative : deposez un fichier dans public/hero.jpg et
+          elle apparait. En son absence, le fond sombre tient seul la page.
+        */}
+        <div aria-hidden="true" className="absolute inset-0 bg-[url('/hero.jpg')] bg-cover bg-center opacity-80" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black/80" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-4 rounded-sm border border-amber-100/45 sm:inset-6" />
+
+        <div className="relative flex min-h-[32rem] flex-col justify-between gap-10 px-8 py-14 sm:px-14 sm:py-16 lg:min-h-[36rem]">
+          <p className="text-center text-xs uppercase tracking-[0.3em] text-amber-50/70">{t.app.tagline}</p>
+
+          <div className="mx-auto w-full max-w-3xl text-center">
+            <h1 className="font-display text-4xl font-normal leading-[1.1] text-amber-50 sm:text-5xl lg:text-6xl">{t.home.heroTitle}</h1>
+            <p className="mx-auto mt-6 max-w-xl text-sm text-amber-50/75 sm:text-base">{t.home.heroBody}</p>
+
+            <form action="/catalog" method="get" role="search" className="mx-auto mt-9 flex max-w-lg gap-2">
+              <label htmlFor="home-search" className="sr-only">
+                {t.common.search}
+              </label>
+              <input
+                id="home-search"
+                name="q"
+                placeholder={t.common.searchPlaceholder}
+                className="h-12 w-full rounded-md border border-amber-50/30 bg-black/30 px-4 text-base text-amber-50 placeholder:text-amber-50/45 focus:border-amber-50/60 focus:outline-none focus:ring-2 focus:ring-amber-50/30"
+              />
+              <button
+                type="submit"
+                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-md bg-amber-50 px-5 text-sm font-medium text-[#141009] transition-colors hover:bg-white"
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{t.common.search}</span>
+              </button>
+            </form>
+
             {!user && (
-              <ButtonLink href="/register" variant="accent">
+              <Link href="/register" className="mt-5 inline-block text-sm text-amber-50/80 underline-offset-4 hover:text-amber-50 hover:underline">
                 {t.home.ctaRegister}
-              </ButtonLink>
+              </Link>
             )}
           </div>
-          <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-slate-200 pt-6 text-sm">
-            <div>
-              <dt className="text-slate-500">{t.home.statsDocuments}</dt>
-              <dd className="text-2xl font-bold text-slate-900">{publishedCount}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">{t.home.statsLanguages}</dt>
-              <dd className="text-2xl font-bold text-slate-900">{languages.length}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">{t.home.statsDomains}</dt>
-              <dd className="text-2xl font-bold text-slate-900">{facets.domains.length}</dd>
-            </div>
-          </dl>
-        </div>
 
+          <div className="flex flex-wrap items-end justify-between gap-6 text-sm text-amber-50/70">
+            <dl className="flex flex-wrap gap-x-8 gap-y-2">
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-amber-50/50">{t.home.statsDocuments}</dt>
+                <dd className="font-display text-2xl text-amber-50">{publishedCount}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-amber-50/50">{t.home.statsLanguages}</dt>
+                <dd className="font-display text-2xl text-amber-50">{languages.length}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-amber-50/50">{t.home.statsDomains}</dt>
+                <dd className="font-display text-2xl text-amber-50">{facets.domains.length}</dd>
+              </div>
+            </dl>
+            <Link href="/catalog" className="group inline-flex items-center gap-2 text-amber-50 underline-offset-4 hover:underline">
+              {t.home.ctaCatalog}
+              <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
+                &#8594;
+              </span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Le lecteur, maquette statique et honnete de la barre d'outils. */}
+      <section className="hidden lg:block">
         {/* Reader illustration (static, honest mock-up of the toolbar) */}
         <div aria-hidden="true" className="hidden lg:block">
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
