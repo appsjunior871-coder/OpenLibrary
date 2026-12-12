@@ -369,73 +369,80 @@ function ReaderShell({
     <div ref={rootRef} className="flex h-screen flex-col bg-slate-100">
       {/* Toolbar */}
       <header className="z-20 border-b border-slate-200 bg-white shadow-sm">
-        {/*
-          `relative` n'est pas decoratif. Les etiquettes `sr-only` de cette barre
-          sont en position absolue ; sans ancetre positionne elles se resolvent
-          contre la fenetre, echappent au defilement de la barre et elargissent
-          toute la page. Le lecteur partait alors decale sur la droite, barre
-          d'outils et panneau de traduction coupes.
-        */}
-        <div className="relative flex h-12 items-center gap-2 overflow-x-auto px-2 [scrollbar-width:thin] sm:px-3">
-          <Link href={`/documents/${doc.id}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" title={t.common.back}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">{t.common.back}</span>
-          </Link>
-          <div className="hidden min-w-0 md:block">
-            <p className="truncate text-sm font-semibold text-slate-900" title={doc.title}>
-              {doc.title}
-            </p>
-            <p className="truncate text-xs text-slate-500">
-              {doc.author} · {t.common.sourceLanguage} {doc.sourceLanguage.toUpperCase()}
-            </p>
-          </div>
+        <div className="flex h-12 items-center gap-2 px-2 sm:px-3">
+          {/*
+            Deux zones, et c'est deliberé. Tout ce qui est ici defile quand la
+            barre est trop etroite ; le groupe suivant, lui, ne defile jamais.
+            Sur un telephone la barre entiere defilait, et « Lire dans une autre
+            langue » se retrouvait hors de l'ecran, sans rien qui le signale :
+            l'action centrale du produit etait injoignable.
 
-          <div className="mx-auto flex shrink-0 items-center gap-1">
-            <ToolbarButton onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} label={t.reader.prevPage}>
-              <ChevronLeft className="h-4 w-4" />
-            </ToolbarButton>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const v = Number((new FormData(e.currentTarget).get("page") as string) ?? "");
-                if (v >= 1 && v <= pageCount) setPage(v);
-              }}
-              className="flex items-center gap-1 whitespace-nowrap text-sm"
-            >
-              <label htmlFor="page-input" className="sr-only">
-                {t.reader.goToPage}
-              </label>
-              <input
-                id="page-input"
-                name="page"
-                key={page}
-                type="number"
-                min={1}
-                max={pageCount}
-                defaultValue={page}
-                className="h-8 w-14 rounded-md border border-slate-300 px-1 text-center text-sm"
-              />
-              <span className="text-slate-500">/ {pageCount}</span>
-            </form>
-            <ToolbarButton onClick={() => setPage((p) => Math.min(pageCount, p + 1))} disabled={page >= pageCount} label={t.reader.nextPage}>
-              <ChevronRight className="h-4 w-4" />
-            </ToolbarButton>
-            <span className="mx-1 hidden h-6 w-px bg-slate-200 md:block" aria-hidden="true" />
-            <ToolbarButton onClick={zoomOut} label={t.reader.zoomOut} className="hidden md:inline-flex">
-              <ZoomOut className="h-4 w-4" />
-            </ToolbarButton>
-            <span className="hidden w-12 text-center text-xs text-slate-600 md:inline" aria-live="polite">
-              {zoomLabel}
-            </span>
-            <ToolbarButton onClick={zoomIn} label={t.reader.zoomIn} className="hidden md:inline-flex">
-              <ZoomIn className="h-4 w-4" />
-            </ToolbarButton>
-            <ToolbarButton onClick={() => setZoom("fit")} label={t.reader.fitWidth} active={zoom === "fit"} className="hidden md:inline-flex">
-              <Scaling className="h-4 w-4" />
-            </ToolbarButton>
-            <ToolbarButton onClick={() => setSearchOpen((v) => !v)} label={t.reader.search} active={searchOpen}>
-              <Search className="h-4 w-4" />
-            </ToolbarButton>
+            `relative` n'est pas decoratif non plus. Les etiquettes `sr-only`
+            d'ici sont en position absolue ; sans ancetre positionne elles se
+            resolvent contre la fenetre, echappent a ce defilement et
+            elargissent toute la page.
+          */}
+          <div className="relative flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:thin]">
+            <Link href={`/documents/${doc.id}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" title={t.common.back}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">{t.common.back}</span>
+            </Link>
+            <div className="hidden min-w-0 md:block">
+              <p className="truncate text-sm font-semibold text-slate-900" title={doc.title}>
+                {doc.title}
+              </p>
+              <p className="truncate text-xs text-slate-500">
+                {doc.author} · {t.common.sourceLanguage} {doc.sourceLanguage.toUpperCase()}
+              </p>
+            </div>
+
+            <div className="mx-auto flex shrink-0 items-center gap-1">
+              <ToolbarButton onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} label={t.reader.prevPage}>
+                <ChevronLeft className="h-4 w-4" />
+              </ToolbarButton>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const v = Number((new FormData(e.currentTarget).get("page") as string) ?? "");
+                  if (v >= 1 && v <= pageCount) setPage(v);
+                }}
+                className="flex items-center gap-1 whitespace-nowrap text-sm"
+              >
+                <label htmlFor="page-input" className="sr-only">
+                  {t.reader.goToPage}
+                </label>
+                <input
+                  id="page-input"
+                  name="page"
+                  key={page}
+                  type="number"
+                  min={1}
+                  max={pageCount}
+                  defaultValue={page}
+                  className="h-8 w-14 rounded-md border border-slate-300 px-1 text-center text-sm"
+                />
+                <span className="text-slate-500">/ {pageCount}</span>
+              </form>
+              <ToolbarButton onClick={() => setPage((p) => Math.min(pageCount, p + 1))} disabled={page >= pageCount} label={t.reader.nextPage}>
+                <ChevronRight className="h-4 w-4" />
+              </ToolbarButton>
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 md:block" aria-hidden="true" />
+              <ToolbarButton onClick={zoomOut} label={t.reader.zoomOut} className="hidden md:inline-flex">
+                <ZoomOut className="h-4 w-4" />
+              </ToolbarButton>
+              <span className="hidden w-12 text-center text-xs text-slate-600 md:inline" aria-live="polite">
+                {zoomLabel}
+              </span>
+              <ToolbarButton onClick={zoomIn} label={t.reader.zoomIn} className="hidden md:inline-flex">
+                <ZoomIn className="h-4 w-4" />
+              </ToolbarButton>
+              <ToolbarButton onClick={() => setZoom("fit")} label={t.reader.fitWidth} active={zoom === "fit"} className="hidden md:inline-flex">
+                <Scaling className="h-4 w-4" />
+              </ToolbarButton>
+              <ToolbarButton onClick={() => setSearchOpen((v) => !v)} label={t.reader.search} active={searchOpen}>
+                <Search className="h-4 w-4" />
+              </ToolbarButton>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
