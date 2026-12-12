@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetEnvCache } from "@/lib/env";
 import { getAiProvider } from "@/lib/providers/ai";
+import { GEMINI_DEFAULT_MODEL } from "@/lib/providers/gemini";
 import { getTranslationProvider, TranslationProviderError } from "@/lib/providers/translation";
 
 const FAKE_KEY = "fake-gemini-key-for-tests";
@@ -41,12 +42,12 @@ describe("Fournisseur Gemini", () => {
 
     const provider = getTranslationProvider()!;
     expect(provider.name).toBe("gemini");
-    expect(provider.engineVersion).toBe("gemini-2.5-flash");
+    expect(provider.engineVersion).toBe(GEMINI_DEFAULT_MODEL);
     const result = await provider.translate({ segments: ["Hello", "World"], sourceLanguage: "en", targetLanguage: "fr" });
     expect(result.translations).toEqual(["Bonjour", "Monde"]);
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+    expect(url).toBe(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_DEFAULT_MODEL}:generateContent`);
     expect(url).not.toContain(FAKE_KEY);
     expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(FAKE_KEY);
     const body = JSON.parse(init.body as string);
@@ -56,7 +57,7 @@ describe("Fournisseur Gemini", () => {
 
   it("ne réutilise pas AI_MODEL d'un autre fournisseur pour la traduction", () => {
     useGeminiEnv({ TRANSLATION_PROVIDER: "gemini", AI_PROVIDER: "openai", AI_MODEL: "gpt-4o-mini", TRANSLATION_API_KEY: FAKE_KEY });
-    expect(getTranslationProvider()!.engineVersion).toBe("gemini-2.5-flash");
+    expect(getTranslationProvider()!.engineVersion).toBe(GEMINI_DEFAULT_MODEL);
   });
 
   it("rejette un nombre de segments incorrect et masque les erreurs HTTP", async () => {

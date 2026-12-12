@@ -449,7 +449,7 @@ Render convient à un usage réel, Vercel à une démonstration ou un MVP.
 | LLM compatible OpenAI (traduction) | `TRANSLATION_PROVIDER=openai`, `TRANSLATION_API_KEY` (ou `AI_API_KEY`), `TRANSLATION_API_URL`/`AI_API_URL`, `AI_MODEL` | Réponse JSON structurée, segments renvoyés dans l'ordre. |
 | Résumés OpenAI-compatible | `AI_PROVIDER=openai`, `AI_API_KEY`, `AI_API_URL` (optionnel), `AI_MODEL` | Fonctionne avec OpenAI, Mistral, Groq, Ollama… |
 | Résumés Anthropic | `AI_PROVIDER=anthropic`, `AI_API_KEY`, `AI_MODEL` | API Messages. |
-| Google Gemini (traduction et résumés) | `AI_PROVIDER=gemini` et/ou `TRANSLATION_PROVIDER=gemini`, `AI_API_KEY` (ou `TRANSLATION_API_KEY`), `AI_MODEL` (défaut `gemini-2.5-flash`) | API `generateContent`, clé dans l'en-tête `x-goog-api-key`. La traduction réutilise `AI_API_KEY`/`AI_MODEL` seulement si `AI_PROVIDER=gemini`. |
+| Google Gemini (traduction et résumés) | `AI_PROVIDER=gemini` et/ou `TRANSLATION_PROVIDER=gemini`, `AI_API_KEY` (ou `TRANSLATION_API_KEY`), `AI_MODEL` (défaut `gemini-3.5-flash`) | API `generateContent`, clé dans l'en-tête `x-goog-api-key`. La traduction réutilise `AI_API_KEY`/`AI_MODEL` seulement si `AI_PROVIDER=gemini`. Si l'API répond 404, le modèle a été retiré : son message nomme le remplaçant, visible dans les journaux du serveur. |
 | OCR.space | `OCR_PROVIDER=ocrspace`, `OCR_API_KEY` | Utilisé seulement si un PDF n'a pas de couche texte. |
 
 **Important :** ces adaptateurs ont été écrits d'après la documentation publique de chaque API et testés uniquement contre des mocks. Ils n'ont **pas** été exécutés avec de vraies clés dans ce dépôt. À la première utilisation réelle, vérifier les réponses dans `/admin/settings` et le journal du serveur.
@@ -481,6 +481,7 @@ Render convient à un usage réel, Vercel à une démonstration ou un MVP.
 | Historique, favoris, demandes | ✅ implémenté, testé |
 | Administration (dashboard, documents, demandes, signalements, langues, utilisateurs, cache, audit, services) | ✅ API testée ; pages rendues sans erreur au build ; parcours UI admin vérifié partiellement (voir §28) |
 | Adaptateur DeepL | ✅ **validé contre l'API réelle** (2026-12-12) ; contrat figé par 7 tests |
+| Adaptateur Gemini (résumés) | ✅ **validé contre l'API réelle** (2026-12-12) |
 | Adaptateurs LibreTranslate / OpenAI / Anthropic / OCR.space | ⚠️ écrits, **non testés avec de vraies clés** |
 | Interface FR/EN | ✅ |
 | Déploiement multi-instances (limites partagées), stockage objet, e-mails, tests e2e | ❌ non réalisé |
@@ -504,7 +505,7 @@ Render convient à un usage réel, Vercel à une démonstration ou un MVP.
 
 ## 30. Feuille de route
 
-1. Valider les adaptateurs IA (résumé) et OCR avec de vraies clés. ~~Traduction DeepL~~ : fait, voir §27.
+1. Valider l'adaptateur OCR avec une vraie clé. ~~Traduction DeepL~~, ~~résumés Gemini~~ : faits, voir §27.
 2. Tests e2e Playwright. ~~CI (typecheck, tests, build)~~ : fait, voir `.github/workflows/ci.yml`.
 3. Stockage objet + limites partagées pour un déploiement horizontal.
 4. Amélioration de l'extraction (colonnes, tableaux) et surlignage du segment traduit dans le PDF.

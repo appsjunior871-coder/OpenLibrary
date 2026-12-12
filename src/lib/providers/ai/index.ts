@@ -164,7 +164,8 @@ class GeminiAiProvider implements AiProvider {
       return { summary: content };
     } catch (err) {
       if (err instanceof AiProviderError) throw err;
-      if (err instanceof GeminiHttpError) throw new AiProviderError(`Le fournisseur d'IA a répondu ${err.status}.`);
+      if (err instanceof GeminiHttpError)
+        throw new AiProviderError(`Le fournisseur d'IA a répondu ${err.status}${err.detail ? ` : ${err.detail}` : ""}.`);
       throw new AiProviderError("Échec de l'appel au fournisseur d'IA.", err);
     } finally {
       clear();

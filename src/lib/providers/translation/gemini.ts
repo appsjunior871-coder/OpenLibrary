@@ -51,7 +51,8 @@ export class GeminiTranslationProvider implements TranslationProvider {
       return { translations: out as string[] };
     } catch (err) {
       if (err instanceof TranslationProviderError) throw err;
-      if (err instanceof GeminiHttpError) throw new TranslationProviderError(`Le fournisseur de traduction a répondu ${err.status}.`);
+      if (err instanceof GeminiHttpError)
+        throw new TranslationProviderError(`Le fournisseur de traduction a répondu ${err.status}${err.detail ? ` : ${err.detail}` : ""}.`);
       throw new TranslationProviderError("Échec de l'appel au fournisseur de traduction.", err);
     } finally {
       clear();

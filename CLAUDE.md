@@ -120,7 +120,8 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 - Limiteur et single-flight en mémoire (mono-instance).
 - Extraction heuristique (colonnes/tableaux imparfaits) ; pas d'OCR local.
 - **DeepL : validé contre l'API réelle** (2026-12-12) — anglais→français, détection automatique, français→anglais, français→arabe (RTL), lecture du quota. Offre Free (clé `:fx`, hôte `api-free.deepl.com`).
-- Adaptateurs LibreTranslate / OpenAI / Anthropic / Gemini / OCR.space écrits d'après la documentation publique, **non exécutés avec de vraies clés**.
+- **Gemini (résumés) : validé contre l'API réelle** (2026-12-12). Modèle par défaut `gemini-3.5-flash` : `gemini-2.5-flash` est refusé aux nouveaux comptes (404) et l'alias `gemini-flash-latest` dépasse le délai (36,7 s mesurées).
+- Adaptateurs LibreTranslate / OpenAI / Anthropic / OCR.space écrits d'après la documentation publique, **non exécutés avec de vraies clés**.
 - Pas d'e-mail, pas de tests e2e navigateur automatisés, stockage local uniquement.
 
 ## État d'avancement (à jour)
@@ -131,7 +132,7 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 ## Prochaines tâches prioritaires
 
 1. Parcourir manuellement toute l'administration avec un compte admin (dépôt PDF réel, approbation, publication, modération, cache, audit) et corriger les détails d'UI.
-2. Valider les adaptateurs restants (IA/résumé, OCR) avec de vraies clés. DeepL est fait.
+2. Valider l'adaptateur OCR avec une vraie clé. DeepL et Gemini sont faits.
 3. Ajouter des tests e2e Playwright (lecture/traduction, admin). La CI (typecheck, tests, build) est en place : `.github/workflows/ci.yml`.
 4. Stockage objet + limiteur partagé pour le déploiement multi-instances.
 5. Recherche plein-texte PostgreSQL.
