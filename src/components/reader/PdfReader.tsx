@@ -369,7 +369,14 @@ function ReaderShell({
     <div ref={rootRef} className="flex h-screen flex-col bg-slate-100">
       {/* Toolbar */}
       <header className="z-20 border-b border-slate-200 bg-white shadow-sm">
-        <div className="flex h-12 items-center gap-2 overflow-x-auto px-2 [scrollbar-width:thin] sm:px-3">
+        {/*
+          `relative` n'est pas decoratif. Les etiquettes `sr-only` de cette barre
+          sont en position absolue ; sans ancetre positionne elles se resolvent
+          contre la fenetre, echappent au defilement de la barre et elargissent
+          toute la page. Le lecteur partait alors decale sur la droite, barre
+          d'outils et panneau de traduction coupes.
+        */}
+        <div className="relative flex h-12 items-center gap-2 overflow-x-auto px-2 [scrollbar-width:thin] sm:px-3">
           <Link href={`/documents/${doc.id}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100" title={t.common.back}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">{t.common.back}</span>

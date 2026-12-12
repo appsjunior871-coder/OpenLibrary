@@ -74,6 +74,8 @@ export function TranslationPanel({ state, targetLanguage, languages, sourceLangu
           <div className="space-y-3">
             <Alert tone={state.code === "no_text" || state.code === "not_configured" ? "warning" : "danger"} title={errorTitle(state.code, t)}>
               <p>{state.message}</p>
+              {/* Le message du serveur explique la cause ; celui-ci dit quoi faire. */}
+              {state.code === "no_text" && <p className="mt-1.5">{t.reader.noTextHint}</p>}
               {state.retryAfterSeconds ? <p className="mt-1 text-xs">Retry-After : {state.retryAfterSeconds}s</p> : null}
             </Alert>
             <div className="flex gap-2">
