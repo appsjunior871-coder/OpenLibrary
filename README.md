@@ -480,7 +480,8 @@ Render convient à un usage réel, Vercel à une démonstration ou un MVP.
 | Résumés IA | ✅ implémenté, testé (mock) |
 | Historique, favoris, demandes | ✅ implémenté, testé |
 | Administration (dashboard, documents, demandes, signalements, langues, utilisateurs, cache, audit, services) | ✅ API testée ; pages rendues sans erreur au build ; parcours UI admin vérifié partiellement (voir §28) |
-| Adaptateurs DeepL / LibreTranslate / OpenAI / Anthropic / OCR.space | ⚠️ écrits, **non testés avec de vraies clés** |
+| Adaptateur DeepL | ✅ **validé contre l'API réelle** (2026-12-12) ; contrat figé par 7 tests |
+| Adaptateurs LibreTranslate / OpenAI / Anthropic / OCR.space | ⚠️ écrits, **non testés avec de vraies clés** |
 | Interface FR/EN | ✅ |
 | Déploiement multi-instances (limites partagées), stockage objet, e-mails, tests e2e | ❌ non réalisé |
 
@@ -503,7 +504,7 @@ Render convient à un usage réel, Vercel à une démonstration ou un MVP.
 
 ## 30. Feuille de route
 
-1. Valider les adaptateurs de traduction/IA avec de vraies clés en préproduction ; ajuster les formats de réponse si nécessaire.
+1. Valider les adaptateurs IA (résumé) et OCR avec de vraies clés. ~~Traduction DeepL~~ : fait, voir §27.
 2. Tests e2e Playwright. ~~CI (typecheck, tests, build)~~ : fait, voir `.github/workflows/ci.yml`.
 3. Stockage objet + limites partagées pour un déploiement horizontal.
 4. Amélioration de l'extraction (colonnes, tableaux) et surlignage du segment traduit dans le PDF.

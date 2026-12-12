@@ -88,7 +88,7 @@ drizzle/              migrations + meta
 npm install            # + copie du worker pdf.js
 npm run dev            # http://localhost:3000
 npm run typecheck
-npm test               # 64 tests, PGlite en mémoire, aucun service externe requis
+npm test               # 76 tests, PGlite en mémoire, aucun service externe requis
 npm run build
 npm run db:generate    # nouvelle migration après modification du schéma
 npm run db:migrate     # PostgreSQL uniquement
@@ -119,18 +119,19 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 
 - Limiteur et single-flight en mémoire (mono-instance).
 - Extraction heuristique (colonnes/tableaux imparfaits) ; pas d'OCR local.
-- Adaptateurs DeepL / LibreTranslate / OpenAI / Anthropic / Gemini / OCR.space écrits d'après la documentation publique, **non exécutés avec de vraies clés**.
+- **DeepL : validé contre l'API réelle** (2026-12-12) — anglais→français, détection automatique, français→anglais, français→arabe (RTL), lecture du quota. Offre Free (clé `:fx`, hôte `api-free.deepl.com`).
+- Adaptateurs LibreTranslate / OpenAI / Anthropic / Gemini / OCR.space écrits d'après la documentation publique, **non exécutés avec de vraies clés**.
 - Pas d'e-mail, pas de tests e2e navigateur automatisés, stockage local uniquement.
 
 ## État d'avancement (à jour)
 
-- Backend complet et testé (64/64). Typecheck et build verts.
+- Backend complet et testé (76/76). Typecheck et build verts.
 - UI publique, étudiant, lecteur et administration implémentées ; parcours étudiant et lecteur vérifiés manuellement ; pages admin vérifiées par leurs API et le build, pas encore parcourues manuellement avec un compte admin.
 
 ## Prochaines tâches prioritaires
 
 1. Parcourir manuellement toute l'administration avec un compte admin (dépôt PDF réel, approbation, publication, modération, cache, audit) et corriger les détails d'UI.
-2. Brancher une vraie clé de traduction en préproduction et valider l'adaptateur choisi.
+2. Valider les adaptateurs restants (IA/résumé, OCR) avec de vraies clés. DeepL est fait.
 3. Ajouter des tests e2e Playwright (lecture/traduction, admin). La CI (typecheck, tests, build) est en place : `.github/workflows/ci.yml`.
 4. Stockage objet + limiteur partagé pour le déploiement multi-instances.
 5. Recherche plein-texte PostgreSQL.
