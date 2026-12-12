@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashPassword, verifyPassword, validatePasswordStrength } from "@/lib/auth/password";
 import { reconstructText, segmentText, isTranslatableText, looksLikePdf, inspectPdf, extractPagesText } from "@/lib/pdf/extract";
 import { buildSimplePdf, buildImageOnlyPdf } from "@/lib/pdf/test-pdf";
@@ -7,6 +7,7 @@ import { checkRateLimit, resetRateLimits } from "@/lib/rate-limit";
 import { hashSegment } from "@/lib/services/translation";
 import { buildSummaryPrompt } from "@/lib/providers/ai";
 import { VercelBlobStorageProvider } from "@/lib/providers/storage";
+import { DeepLProvider } from "@/lib/providers/translation/deepl";
 
 describe("Mots de passe", () => {
   it("hache et vérifie avec scrypt, jamais en clair", async () => {
@@ -171,5 +172,97 @@ describe("Stockage Vercel Blob", () => {
     await expect(provider.put("../../etc/passwd", content)).rejects.toThrow("Clé de stockage invalide.");
     await provider.delete(key);
     expect(await provider.exists(key)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Adaptateur DeepL
+// ---------------------------------------------------------------------------
+// Cet adaptateur avait été écrit d'après la documentation sans jamais être
+// exécuté. Ces tests figent le contrat réel de l'API v2 : hôte selon le type de
+// clé, en-tête d'authentification, codes de langue, forme de la réponse et
+// codes d'erreur documentés.
+describe("Adaptateur DeepL", () => {
+  type Captured = { url: string; headers: Record<string, string>; body: Record<string, unknown> };
+
+  function stubFetch(status: number, payload: unknown) {
+    const seen: Captured[] = [];
+    const fake = async (url: string | URL, init?: RequestInit) => {
+      seen.push({
+        url: String(url),
+        headers: (init?.headers ?? {}) as Record<string, string>,
+        body: JSON.parse(String(init?.body ?? "{}")),
+      });
+      return new Response(JSON.stringify(payload), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+    vi.stubGlobal("fetch", fake);
+    return seen;
+  }
+
+  const ok = { translations: [{ detected_source_language: "EN", text: "Bonjour" }] };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("vise api-free.deepl.com pour une clé gratuite, api.deepl.com sinon", async () => {
+    const free = stubFetch(200, ok);
+    await new DeepLProvider("abc:fx", 5000).translate({ segments: ["Hello"], sourceLanguage: "en", targetLanguage: "fr" });
+    expect(free[0].url).toBe("https://api-free.deepl.com/v2/translate");
+
+    const pro = stubFetch(200, ok);
+    await new DeepLProvider("abc", 5000).translate({ segments: ["Hello"], sourceLanguage: "en", targetLanguage: "fr" });
+    expect(pro[0].url).toBe("https://api.deepl.com/v2/translate");
+  });
+
+  it("envoie l'en-tête d'authentification au format DeepL", async () => {
+    const seen = stubFetch(200, ok);
+    await new DeepLProvider("secret:fx", 5000).translate({ segments: ["Hello"], sourceLanguage: "en", targetLanguage: "fr" });
+    expect(seen[0].headers.Authorization).toBe("DeepL-Auth-Key secret:fx");
+  });
+
+  it("envoie la source sans variante régionale et la cible avec", async () => {
+    // Le point le plus risqué : une variante en source_lang peut être refusée
+    // en 400, alors que le code de base est accepté dans tous les cas.
+    const seen = stubFetch(200, { translations: [{ text: "Hello" }] });
+    await new DeepLProvider("k:fx", 5000).translate({ segments: ["Bonjour"], sourceLanguage: "en", targetLanguage: "en" });
+    expect(seen[0].body.source_lang).toBe("EN");
+    expect(seen[0].body.target_lang).toBe("EN-GB");
+  });
+
+  it("omet source_lang quand la langue est 'auto'", async () => {
+    const seen = stubFetch(200, ok);
+    await new DeepLProvider("k:fx", 5000).translate({ segments: ["Hello"], sourceLanguage: "auto", targetLanguage: "fr" });
+    expect(seen[0].body).not.toHaveProperty("source_lang");
+    expect(seen[0].body.target_lang).toBe("FR");
+  });
+
+  it("lit la réponse documentée et remonte la langue détectée", async () => {
+    stubFetch(200, ok);
+    const res = await new DeepLProvider("k:fx", 5000).translate({ segments: ["Hello"], sourceLanguage: "auto", targetLanguage: "fr" });
+    expect(res.translations).toEqual(["Bonjour"]);
+    expect(res.detectedSourceLanguage).toBe("en");
+  });
+
+  it("nomme le quota épuisé et la clé refusée", async () => {
+    stubFetch(456, { message: "Quota exceeded" });
+    await expect(
+      new DeepLProvider("k:fx", 5000).translate({ segments: ["Hello"], sourceLanguage: "en", targetLanguage: "fr" }),
+    ).rejects.toThrow(/456.*quota/i);
+
+    stubFetch(403, { message: "Wrong key" });
+    await expect(
+      new DeepLProvider("k:fx", 5000).translate({ segments: ["Hello"], sourceLanguage: "en", targetLanguage: "fr" }),
+    ).rejects.toThrow(/403.*clé/i);
+  });
+
+  it("refuse une réponse dont le nombre de traductions ne correspond pas", async () => {
+    // DeepL renvoie les traductions dans l'ordre des segments : un décalage
+    // ferait associer une traduction au mauvais segment.
+    stubFetch(200, { translations: [{ text: "Bonjour" }] });
+    await expect(
+      new DeepLProvider("k:fx", 5000).translate({ segments: ["Hello", "World"], sourceLanguage: "en", targetLanguage: "fr" }),
+    ).rejects.toThrow(/incomplète/i);
   });
 });
