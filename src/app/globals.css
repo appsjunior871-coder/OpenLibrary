@@ -12,6 +12,14 @@
   --color-brand-800: #16475f;
   --color-brand-900: #163c50;
   --color-accent-400: #f5a04a;
+  /* Indigo et or : l'indigo des teintures d'Afrique de l'Ouest, l'or du kente.
+     Reserve aux surfaces d'apparat (bandeau d'accueil), pas au corps de texte. */
+  --color-indigo-deep: #16234d;
+  --color-indigo-night: #1a2a5b;
+  --color-gold-300: #f0bd6a;
+  --color-gold-400: #e8a33d;
+  --color-gold-600: #a36d16;
+  --color-cream-50: #f4ebdd;
   --color-accent-500: #ec8a2a;
   --color-accent-600: #d2711a;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;

@@ -22,21 +22,37 @@ export default async function HomePage() {
   return (
     <div className="space-y-20">
       {/* Hero : panneau sombre pleine largeur, photographique si public/hero.jpg existe. */}
-      <section className="relative -mx-4 overflow-hidden bg-[#141009] sm:-mx-6 sm:rounded-2xl lg:-mx-8">
+      <section className="relative -mx-4 overflow-hidden bg-indigo-night sm:-mx-6 sm:rounded-2xl lg:-mx-8">
         {/*
           La photo est facultative : deposez un fichier dans public/hero.jpg et
           elle apparait. En son absence, le fond sombre tient seul la page.
         */}
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/hero.jpg')] bg-cover bg-center opacity-80" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black/80" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-4 rounded-sm border border-amber-100/45 sm:inset-6" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-indigo-deep/80 via-indigo-night/65 to-indigo-deep/90" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-4 rounded-sm border border-gold-400/50 sm:inset-6" />
+
+        {/*
+          Bande tissee : rappel du kente, pose en lisiere haute du panneau.
+          Les largeurs inegales evitent la regularite d'une frise imprimee.
+        */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-2">
+          <span className="flex-[1] bg-gold-400" />
+          <span className="flex-[4] bg-indigo-deep" />
+          <span className="flex-[1] bg-gold-600" />
+          <span className="flex-[2] bg-indigo-deep" />
+          <span className="flex-[1] bg-gold-400" />
+          <span className="flex-[5] bg-indigo-deep" />
+          <span className="flex-[1] bg-gold-600" />
+          <span className="flex-[3] bg-indigo-deep" />
+          <span className="flex-[1] bg-gold-400" />
+        </div>
 
         <div className="relative flex min-h-[32rem] flex-col justify-between gap-10 px-8 py-14 sm:px-14 sm:py-16 lg:min-h-[36rem]">
-          <p className="text-center text-xs uppercase tracking-[0.3em] text-amber-50/70">{t.app.tagline}</p>
+          <p className="text-center text-xs uppercase tracking-[0.3em] text-gold-400">{t.app.tagline}</p>
 
           <div className="mx-auto w-full max-w-3xl text-center">
-            <h1 className="font-display text-4xl font-normal leading-[1.1] text-amber-50 sm:text-5xl lg:text-6xl">{t.home.heroTitle}</h1>
-            <p className="mx-auto mt-6 max-w-xl text-sm text-amber-50/75 sm:text-base">{t.home.heroBody}</p>
+            <h1 className="font-display text-4xl font-normal leading-[1.1] text-cream-50 sm:text-5xl lg:text-6xl">{t.home.heroTitle}</h1>
+            <p className="mx-auto mt-6 max-w-xl text-sm text-cream-50/80 sm:text-base">{t.home.heroBody}</p>
 
             <form action="/catalog" method="get" role="search" className="mx-auto mt-9 flex max-w-lg gap-2">
               <label htmlFor="home-search" className="sr-only">
@@ -46,11 +62,11 @@ export default async function HomePage() {
                 id="home-search"
                 name="q"
                 placeholder={t.common.searchPlaceholder}
-                className="h-12 w-full rounded-md border border-amber-50/30 bg-black/30 px-4 text-base text-amber-50 placeholder:text-amber-50/45 focus:border-amber-50/60 focus:outline-none focus:ring-2 focus:ring-amber-50/30"
+                className="h-12 w-full rounded-md border border-gold-400/40 bg-indigo-deep/50 px-4 text-base text-cream-50 placeholder:text-cream-50/45 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/35"
               />
               <button
                 type="submit"
-                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-md bg-amber-50 px-5 text-sm font-medium text-[#141009] transition-colors hover:bg-white"
+                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-md bg-gold-400 px-5 text-sm font-medium text-indigo-deep transition-colors hover:bg-gold-300"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">{t.common.search}</span>
@@ -58,28 +74,28 @@ export default async function HomePage() {
             </form>
 
             {!user && (
-              <Link href="/register" className="mt-5 inline-block text-sm text-amber-50/80 underline-offset-4 hover:text-amber-50 hover:underline">
+              <Link href="/register" className="mt-5 inline-block text-sm text-cream-50/85 underline-offset-4 hover:text-gold-300 hover:underline">
                 {t.home.ctaRegister}
               </Link>
             )}
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-6 text-sm text-amber-50/70">
+          <div className="flex flex-wrap items-end justify-between gap-6 text-sm text-cream-50/75">
             <dl className="flex flex-wrap gap-x-8 gap-y-2">
               <div>
-                <dt className="text-xs uppercase tracking-wider text-amber-50/50">{t.home.statsDocuments}</dt>
-                <dd className="font-display text-2xl text-amber-50">{publishedCount}</dd>
+                <dt className="text-xs uppercase tracking-wider text-cream-50/55">{t.home.statsDocuments}</dt>
+                <dd className="font-display text-2xl text-gold-300">{publishedCount}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-amber-50/50">{t.home.statsLanguages}</dt>
-                <dd className="font-display text-2xl text-amber-50">{languages.length}</dd>
+                <dt className="text-xs uppercase tracking-wider text-cream-50/55">{t.home.statsLanguages}</dt>
+                <dd className="font-display text-2xl text-gold-300">{languages.length}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-amber-50/50">{t.home.statsDomains}</dt>
-                <dd className="font-display text-2xl text-amber-50">{facets.domains.length}</dd>
+                <dt className="text-xs uppercase tracking-wider text-cream-50/55">{t.home.statsDomains}</dt>
+                <dd className="font-display text-2xl text-gold-300">{facets.domains.length}</dd>
               </div>
             </dl>
-            <Link href="/catalog" className="group inline-flex items-center gap-2 text-amber-50 underline-offset-4 hover:underline">
+            <Link href="/catalog" className="group inline-flex items-center gap-2 text-gold-300 underline-offset-4 hover:underline">
               {t.home.ctaCatalog}
               <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
                 &#8594;
