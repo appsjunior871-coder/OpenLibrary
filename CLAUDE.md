@@ -110,6 +110,9 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 - **Édits perdus** : ne jamais réécrire un fichier source avec PowerShell (`Set-Content`) pendant une session d'édition ; des modifications voisines faites avec l'outil d'édition ont été écrasées de cette façon. Après toute opération shell sur un fichier source, revérifier son contenu (`rg`).
 - **Mojibake** (`Â·`, `â€¦`) après une réécriture de fichier par PowerShell : restaurer le caractère et retirer le BOM.
 - **pdf.js worker** : chargé depuis `/pdf.worker.min.mjs` (copié par `scripts/copy-pdf-worker.mjs` en `postinstall`/`predev`/`prebuild`). Ne pas revenir à `new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url)` : Turbopack le traite comme externe serveur.
+- **pdf.js worker côté serveur, absent du bundle Vercel** : `extract.ts` pointe `GlobalWorkerOptions.workerSrc` sur `pdfjs-dist/legacy/build/pdf.worker.mjs`, un specifier résolu à l'exécution. Aucune analyse statique ne peut le voir, donc le traçage de Next ne l'embarquait pas : en production toute extraction échouait par `Setting up fake worker failed: Cannot find module .../pdf.worker.mjs` — traduction, résumé et dépôt de PDF compris, avec un simple 500. D'où le `outputFileTracingIncludes` de `next.config.ts`. Ne pas le retirer.
+- **`vercel.json`** : le projet a été créé avec le cadre « services », que le CLI ne sait pas modifier ; le service doit donc rester déclaré dans `vercel.json`. Ne **pas** y remettre une commande de build qui relance `npm ci` : Vercel pose `NODE_ENV=production` pendant le build, `npm ci` saute alors les `devDependencies` et Tailwind disparaît.
+- **`vercel link` / `vercel env pull` réécrivent `.env.local`** : `DATABASE_URL` est remplacé par celui de Neon, ce qui détourne silencieusement le développement local vers la base de production. Le remettre à `pglite://./.data/pglite` après toute commande Vercel. Le CLI ajoute aussi `.env*` au `.gitignore` : motif trop large, il vise `.env.example`, qui est versionné.
 - **pdfjs-dist 6** : `getDocument()` renvoie une tâche ; détruire avec `task.destroy()` (pas `doc.destroy()`).
 - **Hydration warning dans le navigateur Cursor** : causé par les attributs `data-cursor-ref` injectés par l'outil, pas par le code.
 - **`tsx -e` avec top-level await** échoue (sortie CJS) ; utiliser un fichier `.mts` dans le dépôt (puis le supprimer) ou un script dans `scripts/`.
@@ -122,11 +125,12 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 - **DeepL : validé contre l'API réelle** (2026-12-12) — anglais→français, détection automatique, français→anglais, français→arabe (RTL), lecture du quota. Offre Free (clé `:fx`, hôte `api-free.deepl.com`).
 - **Gemini (résumés) : validé contre l'API réelle** (2026-12-12). Modèle par défaut `gemini-3.5-flash` : `gemini-2.5-flash` est refusé aux nouveaux comptes (404) et l'alias `gemini-flash-latest` dépasse le délai (36,7 s mesurées).
 - Adaptateurs LibreTranslate / OpenAI / Anthropic / OCR.space écrits d'après la documentation publique, **non exécutés avec de vraies clés**.
-- Pas d'e-mail, pas de tests e2e navigateur automatisés, stockage local uniquement.
+- Pas d'e-mail, pas de tests e2e navigateur automatisés.
 
 ## État d'avancement (à jour)
 
 - Backend complet et testé (76/76). Typecheck et build verts.
+- **Déployé sur Vercel** (2026-12-12) : https://openlibrary-opal.vercel.app — base Neon, stockage Vercel Blob en mode privé, DeepL et Gemini actifs. Vérifié en ligne : catalogue, inscription, lecteur (rendu du PDF depuis le stockage privé), traduction anglais→français (1,7 s) puis le même appel servi par le cache, arabe en RTL, résumé Gemini (7 s). Le dépôt d'un PDF depuis l'administration n'a pas encore été rejoué en production. GitHub n'est pas connecté au projet Vercel : les déploiements se font au CLI (`npx vercel deploy --prod`).
 - UI publique, étudiant, lecteur et administration implémentées ; parcours étudiant et lecteur vérifiés manuellement ; pages admin vérifiées par leurs API et le build, pas encore parcourues manuellement avec un compte admin.
 
 ## Prochaines tâches prioritaires

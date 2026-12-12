@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "**/*": ["docs/**", "tests/**", ".github/**", "**/*.pptx", "**/*.pdf"],
   },
+  // L'extraction serveur charge le worker pdf.js par un specifier resolu a
+  // l'execution (`GlobalWorkerOptions.workerSrc`, voir src/lib/pdf/extract.ts).
+  // Aucune analyse statique ne peut le voir : le fichier etait donc absent du
+  // bundle serverless, et toute extraction echouait en production avec
+  // « Setting up fake worker failed ». On l'embarque explicitement.
+  outputFileTracingIncludes: {
+    "**/*": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+  },
   async headers() {
     return [
       {

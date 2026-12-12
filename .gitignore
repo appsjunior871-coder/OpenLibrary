@@ -14,3 +14,5 @@ next-env.d.ts
 /coverage/
 public/pdf.worker.min.mjs
 .DS_Store
+# Dossier de liaison du CLI Vercel.
+.vercel
