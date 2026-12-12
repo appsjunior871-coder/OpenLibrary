@@ -38,6 +38,7 @@ export function DocumentForm({ languages, existing, maxUploadBytes }: { language
     setFieldErrors({});
     const form = new FormData(e.currentTarget);
     let res: Response;
+    let uploaded: File | null = null;
     if (existing) {
       const body: Record<string, unknown> = {};
       for (const [k, v] of form.entries()) if (k !== "file") body[k] = v;
@@ -56,6 +57,7 @@ export function DocumentForm({ languages, existing, maxUploadBytes }: { language
         return;
       }
       form.set("allowDownload", form.get("allowDownload") === "on" ? "true" : "false");
+      uploaded = file;
       res = await fetch("/api/admin/documents", { method: "POST", body: form });
     }
     setPending(false);
@@ -70,6 +72,13 @@ export function DocumentForm({ languages, existing, maxUploadBytes }: { language
       return;
     }
     const data = await res.json();
+    // La vignette est produite ici, dans le navigateur, puis envoyee a part.
+    // Son echec ne doit jamais faire echouer un depot : le document reste
+    // valide, simplement sans couverture, et le rattrapage pourra la refaire.
+    if (uploaded) {
+      const { uploadCover } = await import("@/lib/pdf/cover-client");
+      await uploadCover(data.document.id, uploaded);
+    }
     router.push(`/admin/documents/${data.document.id}`);
     router.refresh();
   }

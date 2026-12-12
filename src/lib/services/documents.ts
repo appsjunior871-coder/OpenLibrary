@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
 import {
   documentPageTexts,
@@ -48,13 +48,15 @@ export function canDownload(user: SessionUser | null, doc: Document): boolean {
 }
 
 /** Metadata safe to expose to anyone (no storage key, no checksum). */
-export type PublicDocument = Omit<Document, "storageKey" | "checksum" | "distributionCheckedBy"> & {
+export type PublicDocument = Omit<Document, "storageKey" | "checksum" | "distributionCheckedBy" | "coverKey"> & {
   sourceLanguageName: string | null;
+  /** La cle de stockage reste privee ; le client n'a besoin que de savoir si une vignette existe. */
+  hasCover: boolean;
 };
 
 export function toPublicDocument(doc: Document, sourceLanguageName: string | null = null): PublicDocument {
-  const { storageKey: _s, checksum: _c, distributionCheckedBy: _d, ...rest } = doc;
-  return { ...rest, sourceLanguageName };
+  const { storageKey: _s, checksum: _c, distributionCheckedBy: _d, coverKey, ...rest } = doc;
+  return { ...rest, sourceLanguageName, hasCover: Boolean(coverKey) };
 }
 
 // ---------------------------------------------------------------------------
@@ -338,6 +340,76 @@ export async function createDocument(actor: SessionUser, meta: DocumentMetadataI
     ip,
   });
   return created;
+}
+
+/** Taille maximale d'une vignette. Une premiere page en JPEG ~600 px pese ~60 Ko. */
+const MAX_COVER_BYTES = 400 * 1024;
+
+/** Signature JPEG (SOI + marqueur). On ne se fie pas au type declare par le client. */
+function looksLikeJpeg(buffer: Buffer): boolean {
+  return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+}
+
+/**
+ * Enregistre la vignette de couverture d'un document.
+ *
+ * L'image est produite par le navigateur : pdf.js a besoin d'un canevas pour
+ * rasteriser une page, et la fonction serverless n'en a pas (`@napi-rs/canvas`
+ * est absent de l'environnement d'execution). Le serveur se contente donc de
+ * valider et de stocker.
+ */
+export async function setDocumentCover(actor: SessionUser, documentId: string, image: Buffer, ip?: string | null) {
+  if (image.length === 0) throw Errors.badRequest("Image manquante.");
+  if (image.length > MAX_COVER_BYTES) throw Errors.payloadTooLarge("La vignette depasse la taille autorisee.");
+  if (!looksLikeJpeg(image)) throw Errors.badRequest("La vignette doit etre un JPEG.");
+
+  const db = await getDb();
+  const [doc] = await db.select().from(documents).where(eq(documents.id, documentId)).limit(1);
+  if (!doc) throw Errors.notFound("Document introuvable.");
+
+  const key = newStorageKey("jpg");
+  await getStorage().put(key, image);
+  const [updated] = await db.update(documents).set({ coverKey: key }).where(eq(documents.id, documentId)).returning();
+  // L'ancienne vignette n'est supprimee qu'une fois la nouvelle enregistree :
+  // en cas d'echec de l'ecriture, le document garde une couverture valide.
+  if (doc.coverKey) await getStorage().delete(doc.coverKey).catch(() => undefined);
+
+  await recordAudit({
+    actorId: actor.id,
+    action: "document.cover.set",
+    resourceType: "document",
+    resourceId: documentId,
+    metadata: { title: doc.title, bytes: image.length, replaced: Boolean(doc.coverKey) },
+    ip,
+  });
+  return updated;
+}
+
+/**
+ * Cle de stockage de la vignette, apres controle d'acces.
+ * Une couverture de document publie est publique : c'est ce que montre le catalogue,
+ * lui-meme ouvert aux visiteurs. Tout autre document suit les droits d'ouverture.
+ */
+export async function getDocumentCover(documentId: string, viewer: SessionUser | null) {
+  const db = await getDb();
+  const [doc] = await db.select().from(documents).where(eq(documents.id, documentId)).limit(1);
+  if (!doc?.coverKey) throw Errors.notFound("Vignette introuvable.");
+  if (doc.status !== "published" || doc.distributionStatus !== "approved") {
+    if (!viewer) throw Errors.unauthorized();
+    await openDocumentForUser(documentId, viewer);
+  }
+  return { coverKey: doc.coverKey };
+}
+
+/** Documents publies encore depourvus de vignette, pour le rattrapage depuis l'administration. */
+export async function listDocumentsWithoutCover(limit = 50) {
+  const db = await getDb();
+  const rows = await db
+    .select({ id: documents.id, title: documents.title })
+    .from(documents)
+    .where(isNull(documents.coverKey))
+    .limit(limit);
+  return rows;
 }
 
 /** Empty optional strings become NULL; everything else passes through. */

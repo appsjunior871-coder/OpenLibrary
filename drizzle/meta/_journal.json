@@ -15,6 +15,13 @@
       "when": 1792854044900,
       "tag": "0001_seed_languages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797066731122,
+      "tag": "0002_document_cover",
+      "breakpoints": true
     }
   ]
 }

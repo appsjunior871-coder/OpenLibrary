@@ -10,11 +10,15 @@ export async function call(
   handler: RouteFn,
   method: string,
   url: string,
-  opts: { body?: unknown; params?: Record<string, string>; formData?: FormData; headers?: Record<string, string> } = {},
+  opts: { body?: unknown; raw?: Buffer; params?: Record<string, string>; formData?: FormData; headers?: Record<string, string> } = {},
 ) {
   const init: RequestInit = { method, headers: { ...(opts.headers ?? {}) } };
   if (opts.formData) init.body = opts.formData;
-  else if (opts.body !== undefined) {
+  else if (opts.raw !== undefined) {
+    // Corps binaire brut (vignette JPEG) : ni JSON ni multipart.
+    init.body = new Uint8Array(opts.raw) as never;
+    (init.headers as Record<string, string>)["content-length"] = String(opts.raw.length);
+  } else if (opts.body !== undefined) {
     init.body = JSON.stringify(opts.body);
     (init.headers as Record<string, string>)["content-type"] = "application/json";
   }

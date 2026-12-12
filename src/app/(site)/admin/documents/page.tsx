@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth/guards";
 import { DOCUMENT_STATUSES, type DocumentStatus } from "@/lib/db/schema";
 import { listDocumentsForStaff } from "@/lib/services/documents";
 import { Badge, ButtonLink, EmptyState, Input, PageHeader, Select, buttonClasses, formatDate } from "@/components/ui";
+import { CoverBackfill } from "@/components/admin/CoverBackfill";
 
 const statusTone: Record<string, "neutral" | "success" | "warning" | "danger"> = {
   draft: "neutral",
@@ -32,6 +33,9 @@ export default async function AdminDocumentsPage({ searchParams }: { searchParam
           </ButtonLink>
         }
       />
+      <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <CoverBackfill />
+      </div>
       <form method="get" className="mb-4 flex flex-wrap gap-2">
         <Input name="q" defaultValue={sp.q ?? ""} placeholder="Titre ou auteur" className="max-w-xs" />
         <Select name="status" defaultValue={status ?? ""} className="max-w-[12rem]">

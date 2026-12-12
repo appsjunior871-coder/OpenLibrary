@@ -516,7 +516,7 @@ function ReaderShell({
       <div className={cx("flex min-h-0 flex-1", sideLayout ? "flex-col lg:flex-row" : "flex-col")}>
         <div
           ref={viewerRef}
-          className={cx("relative min-h-0 flex-1 overflow-auto p-4", panelVisible && mobileView === "panel" && "hidden lg:block", !sideLayout && panelVisible && "lg:max-h-[55%]")}
+          className={cx("relative min-h-0 flex-1 overflow-auto p-4 [scrollbar-gutter:stable]", panelVisible && mobileView === "panel" && "hidden lg:block", !sideLayout && panelVisible && "lg:max-h-[55%]")}
         >
           {pdfError ? (
             <div className="mx-auto max-w-md pt-10">

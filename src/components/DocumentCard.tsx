@@ -14,27 +14,85 @@ export type DocumentCardData = {
   sourceLanguageName?: string | null;
   license: string;
   pageCount: number;
+  hasCover?: boolean;
   canOpen?: boolean;
   isFavorite?: boolean;
 };
+
+/**
+ * Palette de repli. Un document sans vignette reçoit une tuile colorée plutôt
+ * qu'un vide : le catalogue garde son rythme visuel, et deux documents d'un
+ * même domaine se ressemblent, ce qui aide à les repérer.
+ */
+const FALLBACK_TONES = [
+  "bg-amber-100 text-amber-900",
+  "bg-sky-100 text-sky-900",
+  "bg-emerald-100 text-emerald-900",
+  "bg-violet-100 text-violet-900",
+  "bg-rose-100 text-rose-900",
+  "bg-slate-200 text-slate-800",
+];
+
+function toneFor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return FALLBACK_TONES[h % FALLBACK_TONES.length];
+}
+
+function initialsOf(title: string) {
+  return title
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function Cover({ doc }: { doc: DocumentCardData }) {
+  const shell = "h-[104px] w-[74px] shrink-0 overflow-hidden rounded border border-slate-200";
+  if (doc.hasCover) {
+    return (
+      // Image native plutôt que next/image : la source est une route d'API
+      // protégée, et l'optimiseur n'apporterait rien sur une vignette déjà
+      // rendue à la bonne taille par le navigateur qui l'a produite.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/api/documents/${doc.id}/cover`}
+        alt=""
+        loading="lazy"
+        className={`${shell} bg-slate-100 object-cover`}
+      />
+    );
+  }
+  return (
+    <div className={`${shell} ${toneFor(doc.domain + doc.title)} flex items-center justify-center`} aria-hidden="true">
+      <span className="text-lg font-semibold tracking-wide">{initialsOf(doc.title) || "?"}</span>
+    </div>
+  );
+}
 
 export function DocumentCard({ doc, t, loggedIn }: { doc: DocumentCardData; t: Dictionary; loggedIn: boolean }) {
   const levelLabel = t.levels[doc.level as keyof typeof t.levels] ?? doc.level;
   return (
     <Card className="flex h-full flex-col p-5 transition-shadow hover:shadow-md">
-      <div className="flex items-start justify-between gap-3">
-        <Badge tone="brand">{doc.domain}</Badge>
-        <span className="text-xs text-slate-500">
-          {doc.pageCount} {t.common.pages}
-        </span>
+      <div className="flex items-start gap-4">
+        <Cover doc={doc} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <Badge tone="brand">{doc.domain}</Badge>
+            <span className="shrink-0 text-xs text-slate-500">
+              {doc.pageCount} {t.common.pages}
+            </span>
+          </div>
+          <h3 className="mt-2 line-clamp-2 text-base font-semibold text-slate-900">
+            <Link href={`/documents/${doc.id}`} className="hover:text-brand-700">
+              {doc.title}
+            </Link>
+          </h3>
+          {doc.subtitle && <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{doc.subtitle}</p>}
+          <p className="mt-1 line-clamp-1 text-sm text-slate-600">{doc.author}</p>
+        </div>
       </div>
-      <h3 className="mt-3 line-clamp-2 text-base font-semibold text-slate-900">
-        <Link href={`/documents/${doc.id}`} className="hover:text-brand-700">
-          {doc.title}
-        </Link>
-      </h3>
-      {doc.subtitle && <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{doc.subtitle}</p>}
-      <p className="mt-1 text-sm text-slate-600">{doc.author}</p>
       <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
         <div>
           <dt className="sr-only">{t.common.sourceLanguage}</dt>

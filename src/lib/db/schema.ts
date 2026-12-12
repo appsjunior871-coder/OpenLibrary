@@ -138,6 +138,9 @@ export const documents = pgTable(
     status: text("status").$type<DocumentStatus>().notNull().default("draft"),
     allowDownload: boolean("allow_download").notNull().default(true),
     storageKey: text("storage_key").notNull(),
+    // Vignette de couverture : premiere page rendue en JPEG. Produite par le
+    // navigateur, le serveur n'ayant pas de canevas pour rasteriser un PDF.
+    coverKey: text("cover_key"),
     fileSize: integer("file_size").notNull(),
     pageCount: integer("page_count").notNull().default(0),
     checksum: text("checksum").notNull(),
