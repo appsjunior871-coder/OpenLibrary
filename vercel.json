@@ -1,0 +1,17 @@
+{
+  "services": {
+    "openlibrary": {
+      "root": ".",
+      "framework": "nextjs"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "type": "service",
+        "service": "openlibrary"
+      }
+    }
+  ]
+}
