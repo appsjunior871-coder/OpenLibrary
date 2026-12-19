@@ -16,6 +16,14 @@ export const PERMISSIONS = [
   'document-requests:create',
   'translation-reports:create',
   'profile:manage',
+  'annotations:manage',
+  'ai:use',
+  'flashcards:manage',
+  'quizzes:manage',
+  'annotations:manage',
+  'ai:use',
+  'flashcards:manage',
+  'quizzes:manage',
   // Staff features
   'admin:access',
   'admin:dashboard',
@@ -46,6 +54,10 @@ const STUDENT: Permission[] = [
   'document-requests:create',
   'translation-reports:create',
   'profile:manage',
+  'annotations:manage',
+  'ai:use',
+  'flashcards:manage',
+  'quizzes:manage',
 ];
 
 const CONTRIBUTOR: Permission[] = [

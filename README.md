@@ -496,8 +496,9 @@ Render convient à un usage réel, Vercel à une démonstration ou un MVP.
 
 - `npm run typecheck` : 0 erreur.
 - `npm run build` : succès (Next.js 16, Turbopack).
-- `npm test` : **86 tests, 86 réussis** (7 suites : `auth`, `library`, `translation`, `admin`, `unit`, `gemini`, `covers`), base PGlite en mémoire, fournisseurs mock.
+- `npm test` : **89 tests, 89 réussis** (7 suites : `auth`, `library`, `translation`, `admin`, `unit`, `gemini`, `covers`), base PGlite en mémoire, fournisseurs mock.
 - Interface publique : accueil, catalogue, fiches, connexion, inscription, tableau de bord et pages 404/403 peaufinés en FR/EN, avec navigation clavier, états de chargement et responsive mobile.
+- OpenLibrary 2.0 : annotations privées persistantes, assistant documentaire fondé sur les extraits réels, quiz et flashcards persistés, synthèse étudiante et documents similaires.
 - Navigateur (dev, fournisseurs mock, PGlite fichier) : accueil avec données réelles, catalogue et facettes, inscription → tableau de bord, ouverture du lecteur, menu « Lire dans une autre langue » (langue source grisée), traduction de la page 1 en français (3 segments « nouvellement traduits »), lien profond `?page=2&lang=ar`, résumé pages 1–3, accès `/admin/*` refusé pour un étudiant (403).
 - Non vérifié manuellement dans le navigateur : les pages d'administration avec un compte admin (leur API l'est par les tests), et l'affichage sur très petit écran (< 400 px).
 

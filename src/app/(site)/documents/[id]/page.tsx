@@ -2,7 +2,7 @@ import { FavoriteButton } from '@/components/FavoriteButton';
 import { Alert, Badge, ButtonLink, Card, formatBytes, formatDate } from '@/components/ui';
 import { getCurrentUser } from '@/lib/auth/session';
 import { getT } from '@/lib/i18n/server';
-import { getDocumentForViewer } from '@/lib/services/documents';
+import { getDocumentForViewer, listSimilarDocuments } from '@/lib/services/documents';
 import { BookOpen, Download, ExternalLink } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -27,7 +27,10 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const [{ t, locale }, user] = await Promise.all([getT(), getCurrentUser()]);
-  const doc = await getDocumentForViewer(id, user);
+  const [doc, similar] = await Promise.all([
+    getDocumentForViewer(id, user),
+    listSimilarDocuments(id, 3),
+  ]);
   if (!doc) notFound();
   const levelLabel = t.levels[doc.level as keyof typeof t.levels] ?? doc.level;
 
@@ -174,6 +177,26 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             )}
           </div>
         </Card>
+        {similar.length > 0 && (
+          <Card className="mt-4 p-5">
+            <h2 className="font-semibold text-slate-900">{t.document.similar}</h2>
+            <ul className="mt-3 space-y-2">
+              {similar.map(item => (
+                <li key={item.id}>
+                  <Link
+                    href={`/documents/${item.id}`}
+                    className="block rounded-md px-2 py-2 text-sm text-slate-800 hover:bg-slate-50 hover:text-brand-700"
+                  >
+                    <span className="font-medium">{item.title}</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      {item.author} · {item.sourceLanguage.toUpperCase()}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </aside>
     </article>
   );

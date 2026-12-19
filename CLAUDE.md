@@ -130,7 +130,7 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 
 ## État d'avancement (à jour)
 
-- Backend complet et testé (86/86). Typecheck et build verts.
+- Backend complet et testé (89/89). Typecheck et build verts.
 - **Déployé sur Vercel** (2026-12-12) : https://openlibrary-opal.vercel.app — base Neon, stockage Vercel Blob en mode privé, DeepL et Gemini actifs. Vérifié en ligne : catalogue, inscription, lecteur (rendu du PDF depuis le stockage privé), traduction anglais→français (1,7 s) puis le même appel servi par le cache, arabe en RTL, résumé Gemini (7 s). Le dépôt d'un PDF depuis l'administration n'a pas encore été rejoué en production. GitHub n'est pas connecté au projet Vercel : les déploiements se font au CLI (`npx vercel deploy --prod`).
 - UI publique, étudiant, lecteur et administration implémentées ; parcours étudiant et lecteur vérifiés manuellement ; pages admin vérifiées par leurs API et le build, pas encore parcourues manuellement avec un compte admin.
 

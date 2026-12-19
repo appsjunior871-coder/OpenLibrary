@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { getT } from '@/lib/i18n/server';
+import Link from 'next/link';
 
 export default async function NotFound() {
   const { locale } = await getT();

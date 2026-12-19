@@ -52,6 +52,11 @@ export default [
       react: {
         version: '19',
       },
+      'import/resolver': {
+        typescript: {
+          alwaysTryTypes: true,
+        },
+      },
     },
   },
 ];

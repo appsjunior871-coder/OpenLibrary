@@ -260,6 +260,33 @@ export async function listFeaturedDocuments(limit = 6) {
   return rows.map(r => toPublicDocument(r.doc, r.languageName));
 }
 
+export async function listSimilarDocuments(documentId: string, limit = 3) {
+  const db = await getDb();
+  const [source] = await db
+    .select({
+      domain: documents.domain,
+      level: documents.level,
+      sourceLanguage: documents.sourceLanguage,
+    })
+    .from(documents)
+    .where(eq(documents.id, documentId))
+    .limit(1);
+  if (!source) return [];
+  const rank = sql<number>`
+    (case when ${documents.domain} = ${source.domain} then 3 else 0 end)
+    + (case when ${documents.level} = ${source.level} then 2 else 0 end)
+    + (case when ${documents.sourceLanguage} = ${source.sourceLanguage} then 1 else 0 end)
+  `;
+  const rows = await db
+    .select({ doc: documents, languageName: languages.name })
+    .from(documents)
+    .leftJoin(languages, eq(languages.code, documents.sourceLanguage))
+    .where(and(publicVisibilityWhere(), sql`${documents.id} <> ${documentId}`))
+    .orderBy(desc(rank), desc(documents.publishedAt))
+    .limit(limit);
+  return rows.map(r => toPublicDocument(r.doc, r.languageName));
+}
+
 // ---------------------------------------------------------------------------
 // File access (reader / download)
 // ---------------------------------------------------------------------------

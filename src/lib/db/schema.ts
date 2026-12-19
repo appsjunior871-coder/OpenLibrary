@@ -407,6 +407,147 @@ export const auditLogs = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Student learning tools
+// ---------------------------------------------------------------------------
+export const documentAnnotations = pgTable(
+  'document_annotations',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    pageNumber: integer('page_number').notNull(),
+    selectedText: text('selected_text').notNull().default(''),
+    note: text('note').notNull(),
+    color: text('color').notNull().default('yellow'),
+    quoteStart: integer('quote_start'),
+    quoteEnd: integer('quote_end'),
+    ...timestamps,
+  },
+  t => [
+    index('document_annotations_user_document_idx').on(t.userId, t.documentId),
+    index('document_annotations_document_page_idx').on(t.documentId, t.pageNumber),
+  ]
+);
+
+export const aiConversations = pgTable(
+  'ai_conversations',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    ...timestamps,
+  },
+  t => [index('ai_conversations_user_document_idx').on(t.userId, t.documentId)]
+);
+
+export const aiMessages = pgTable(
+  'ai_messages',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: 'cascade' }),
+    role: text('role').$type<'user' | 'assistant'>().notNull(),
+    content: text('content').notNull(),
+    pageReferences: jsonb('page_references').$type<number[]>().notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [index('ai_messages_conversation_idx').on(t.conversationId, t.createdAt)]
+);
+
+export const flashcards = pgTable(
+  'flashcards',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    documentId: uuid('document_id').references(() => documents.id, { onDelete: 'cascade' }),
+    subject: text('subject').notNull().default(''),
+    question: text('question').notNull(),
+    answer: text('answer').notNull(),
+    repetitions: integer('repetitions').notNull().default(0),
+    intervalDays: integer('interval_days').notNull().default(0),
+    easeFactor: real('ease_factor').notNull().default(2.5),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull().defaultNow(),
+    lastReviewedAt: timestamp('last_reviewed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  t => [
+    index('flashcards_user_due_idx').on(t.userId, t.dueAt),
+    index('flashcards_document_idx').on(t.documentId),
+  ]
+);
+
+export const quizzes = pgTable(
+  'quizzes',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    items: jsonb('items')
+      .$type<
+        {
+          question: string;
+          type: 'mcq' | 'true_false' | 'open';
+          choices?: string[];
+          answer: string;
+          explanation: string;
+          pageReferences: number[];
+        }[]
+      >()
+      .notNull()
+      .default([]),
+    ...timestamps,
+  },
+  t => [index('quizzes_user_document_idx').on(t.userId, t.documentId)]
+);
+
+export const quizAttempts = pgTable(
+  'quiz_attempts',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    quizId: uuid('quiz_id')
+      .notNull()
+      .references(() => quizzes.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    answers: jsonb('answers').$type<string[]>().notNull().default([]),
+    score: integer('score').notNull(),
+    maxScore: integer('max_score').notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  t => [index('quiz_attempts_quiz_user_idx').on(t.quizId, t.userId)]
+);
+
+// ---------------------------------------------------------------------------
 // Relations (for relational queries)
 // ---------------------------------------------------------------------------
 export const usersRelations = relations(users, ({ many }) => ({

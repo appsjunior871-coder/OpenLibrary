@@ -32,10 +32,7 @@ export default async function HomePage() {
           aria-hidden="true"
           className="absolute inset-0 bg-[url('/hero.jpg')] bg-cover bg-center opacity-80"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-indigo-night/75"
-        />
+        <div aria-hidden="true" className="absolute inset-0 bg-indigo-night/75" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-4 rounded-sm border border-gold-400/50 sm:inset-6"

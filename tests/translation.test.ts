@@ -238,6 +238,88 @@ describe('Lecteur — traduction à la demande', () => {
     expect(forbidden.status).toBe(403);
   });
 
+  it('les annotations personnelles sont persistées et privées', async () => {
+    const { POST: create, GET: list } = await import('@/app/api/annotations/route');
+    const { PATCH, DELETE } = await import('@/app/api/annotations/[id]/route');
+    actAs(student.token);
+    const created = await call(create, 'POST', '/api/annotations', {
+      body: {
+        documentId: docId,
+        pageNumber: 1,
+        selectedText: 'Introduction',
+        note: 'Relier ce concept à la section suivante.',
+        color: 'yellow',
+      },
+    });
+    expect(created.status).toBe(201);
+    const listed = await call(list, 'GET', `/api/annotations?documentId=${docId}`);
+    expect(
+      listed.data.items.some((item: { id: string }) => item.id === created.data.annotation.id)
+    ).toBe(true);
+    const updated = await call(PATCH, 'PATCH', `/api/annotations/${created.data.annotation.id}`, {
+      params: { id: created.data.annotation.id },
+      body: { note: 'Note mise à jour.' },
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.data.annotation.note).toBe('Note mise à jour.');
+    const deleted = await call(DELETE, 'DELETE', `/api/annotations/${created.data.annotation.id}`, {
+      params: { id: created.data.annotation.id },
+    });
+    expect(deleted.status).toBe(200);
+  });
+
+  it('l’assistant documentaire répond à partir des pages et conserve les sources', async () => {
+    const { POST } = await import('@/app/api/ai/chat/route');
+    actAs(student.token);
+    const result = await call(POST, 'POST', '/api/ai/chat', {
+      body: {
+        documentId: docId,
+        question: 'Explique le thème principal du document.',
+        language: 'fr',
+      },
+    });
+    expect(result.status).toBe(200);
+    expect(result.data.answer).toContain('mock summary');
+    expect(result.data.pageReferences.length).toBeGreaterThan(0);
+  });
+
+  it('les flashcards et les quiz sont persistés', async () => {
+    const { POST: createCard, GET: listCards } = await import('@/app/api/ai/flashcards/route');
+    const { POST: reviewCard } = await import('@/app/api/ai/flashcards/[id]/review/route');
+    const { POST: createQuiz } = await import('@/app/api/ai/quizzes/route');
+    actAs(student.token);
+    const card = await call(createCard, 'POST', '/api/ai/flashcards', {
+      body: {
+        documentId: docId,
+        subject: 'Algorithmes',
+        question: 'Qu’est-ce qu’un algorithme ?',
+        answer: 'Une procédure finie pour résoudre un problème.',
+      },
+    });
+    expect(card.status).toBe(201);
+    const cards = await call(listCards, 'GET', `/api/ai/flashcards?documentId=${docId}`);
+    expect(
+      cards.data.items.some((item: { id: string }) => item.id === card.data.flashcard.id)
+    ).toBe(true);
+    const reviewed = await call(
+      reviewCard,
+      'POST',
+      `/api/ai/flashcards/${card.data.flashcard.id}/review`,
+      {
+        params: { id: card.data.flashcard.id },
+        body: { quality: 4 },
+      }
+    );
+    expect(reviewed.status).toBe(200);
+    expect(reviewed.data.flashcard.repetitions).toBe(1);
+
+    const quiz = await call(createQuiz, 'POST', '/api/ai/quizzes', {
+      body: { documentId: docId, title: 'Quiz de révision', count: 3, language: 'fr' },
+    });
+    expect(quiz.status).toBe(201);
+    expect(quiz.data.quiz.items.length).toBeGreaterThan(0);
+  });
+
   it('un signalement de traduction est enregistré et traitable', async () => {
     const { POST: report } = await import('@/app/api/translation-reports/route');
     const { GET: list } = await import('@/app/api/admin/reports/route');

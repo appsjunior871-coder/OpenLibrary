@@ -3,6 +3,7 @@ import { requireUser } from '@/lib/auth/guards';
 import { getT } from '@/lib/i18n/server';
 import { listFavorites, listHistory, listOwnRequests } from '@/lib/services/activity';
 import { listLanguages } from '@/lib/services/languages';
+import { getLearningSummary } from '@/lib/services/learning';
 import { listRecentTranslations } from '@/lib/services/translation';
 import { BookOpen, Heart, History, Inbox, Languages, Settings } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -13,14 +14,16 @@ export const metadata: Metadata = { title: 'Mon espace' };
 
 export default async function DashboardPage() {
   const user = await requireUser('/dashboard');
-  const [{ t, locale }, history, favorites, translations, requests, languages] = await Promise.all([
-    getT(),
-    listHistory(user.id, 20),
-    listFavorites(user.id),
-    listRecentTranslations(user.id, 10),
-    listOwnRequests(user.id),
-    listLanguages(),
-  ]);
+  const [{ t, locale }, history, favorites, translations, requests, languages, learning] =
+    await Promise.all([
+      getT(),
+      listHistory(user.id, 20),
+      listFavorites(user.id),
+      listRecentTranslations(user.id, 10),
+      listOwnRequests(user.id),
+      listLanguages(),
+      getLearningSummary(user),
+    ]);
   const langName = (code: string | null | undefined) =>
     languages.find(l => l.code === code)?.name ?? code ?? '—';
   const dateLocale = locale === 'fr' ? 'fr-FR' : 'en-GB';
@@ -72,6 +75,34 @@ export default async function DashboardPage() {
           </ButtonLink>
         </Card>
       )}
+
+      <Card className="mb-8 p-5">
+        <h2 className="font-semibold text-slate-900">{t.dashboard.learningTitle}</h2>
+        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="rounded-md border border-slate-200 p-3">
+            <dt className="text-xs text-slate-500">{t.dashboard.learningAnnotations}</dt>
+            <dd className="mt-1 text-xl font-semibold text-slate-900">{learning.annotations}</dd>
+          </div>
+          <div className="rounded-md border border-slate-200 p-3">
+            <dt className="text-xs text-slate-500">{t.dashboard.learningFlashcards}</dt>
+            <dd className="mt-1 text-xl font-semibold text-slate-900">{learning.flashcards}</dd>
+          </div>
+          <div className="rounded-md border border-slate-200 p-3">
+            <dt className="text-xs text-slate-500">{t.dashboard.learningDue}</dt>
+            <dd className="mt-1 text-xl font-semibold text-slate-900">{learning.dueFlashcards}</dd>
+          </div>
+          <div className="rounded-md border border-slate-200 p-3">
+            <dt className="text-xs text-slate-500">{t.dashboard.learningQuizAttempts}</dt>
+            <dd className="mt-1 text-xl font-semibold text-slate-900">{learning.quizAttempts}</dd>
+          </div>
+          <div className="rounded-md border border-slate-200 p-3">
+            <dt className="text-xs text-slate-500">{t.dashboard.learningScore}</dt>
+            <dd className="mt-1 text-xl font-semibold text-slate-900">
+              {learning.quizMaxScore ? `${learning.quizScore}/${learning.quizMaxScore}` : '0'}
+            </dd>
+          </div>
+        </dl>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section

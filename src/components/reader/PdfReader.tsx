@@ -14,12 +14,15 @@ import {
   Scaling,
   Search,
   Sparkles,
+  StickyNote,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnnotationsPanel } from './AnnotationsPanel';
+import { AssistantPanel } from './AssistantPanel';
 import { LanguageMenu } from './LanguageMenu';
 import { SummaryPanel } from './SummaryPanel';
 import { TranslationPanel } from './TranslationPanel';
@@ -46,7 +49,7 @@ type OpenState =
   | { status: 'ready'; data: OpenResponse }
   | { status: 'error'; code: string; message: string };
 
-type PanelMode = 'none' | 'translation' | 'summary';
+type PanelMode = 'none' | 'translation' | 'summary' | 'annotations' | 'assistant';
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
@@ -536,6 +539,44 @@ function ReaderShell({
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               <span className="hidden lg:inline">{t.reader.summarize}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPanel(
+                  panel === 'annotations' ? (targetLang ? 'translation' : 'none') : 'annotations'
+                );
+                setMobileView('panel');
+              }}
+              aria-pressed={panel === 'annotations'}
+              className={cx(
+                'inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium',
+                panel === 'annotations'
+                  ? 'border-amber-400 bg-amber-50 text-amber-800'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              )}
+            >
+              <StickyNote className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden xl:inline">{t.reader.annotationsTitle}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPanel(
+                  panel === 'assistant' ? (targetLang ? 'translation' : 'none') : 'assistant'
+                );
+                setMobileView('panel');
+              }}
+              aria-pressed={panel === 'assistant'}
+              className={cx(
+                'inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium',
+                panel === 'assistant'
+                  ? 'border-brand-400 bg-brand-50 text-brand-800'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              )}
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden 2xl:inline">{t.reader.aiAssistantTitle}</span>
+            </button>
             {canDownload && (
               <a
                 href={`${fileUrl}?download=1`}
@@ -636,10 +677,20 @@ function ReaderShell({
             >
               {panel === 'summary' ? (
                 <Sparkles className="mr-1 inline h-4 w-4" aria-hidden="true" />
+              ) : panel === 'annotations' ? (
+                <StickyNote className="mr-1 inline h-4 w-4" aria-hidden="true" />
+              ) : panel === 'assistant' ? (
+                <Sparkles className="mr-1 inline h-4 w-4" aria-hidden="true" />
               ) : (
                 <Languages className="mr-1 inline h-4 w-4" aria-hidden="true" />
               )}
-              {panel === 'summary' ? t.reader.summaryTitle : t.reader.translatedPage}
+              {panel === 'summary'
+                ? t.reader.summaryTitle
+                : panel === 'annotations'
+                  ? t.reader.annotationsTitle
+                  : panel === 'assistant'
+                    ? t.reader.aiAssistantTitle
+                    : t.reader.translatedPage}
             </button>
           </div>
         )}
@@ -720,13 +771,33 @@ function ReaderShell({
                 onBackToOriginal={() => selectLanguage(null)}
                 t={t}
               />
-            ) : (
+            ) : panel === 'summary' ? (
               <SummaryPanel
                 documentId={doc.id}
                 pageCount={pageCount}
                 currentPage={page}
                 languages={languages}
                 defaultLanguage={defaultSummaryLang}
+                onClose={() => {
+                  setPanel(targetLang ? 'translation' : 'none');
+                  if (!targetLang) setMobileView('pdf');
+                }}
+                t={t}
+              />
+            ) : panel === 'annotations' ? (
+              <AnnotationsPanel
+                documentId={doc.id}
+                pageNumber={page}
+                onClose={() => {
+                  setPanel(targetLang ? 'translation' : 'none');
+                  if (!targetLang) setMobileView('pdf');
+                }}
+                t={t}
+              />
+            ) : (
+              <AssistantPanel
+                documentId={doc.id}
+                language={targetLang ?? doc.sourceLanguage}
                 onClose={() => {
                   setPanel(targetLang ? 'translation' : 'none');
                   if (!targetLang) setMobileView('pdf');

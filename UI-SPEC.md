@@ -15,6 +15,13 @@ rapidement en avant la recherche, l'ouverture du document et le choix de langue.
 - Espace : scale Tailwind existante, aucun padding arbitraire.
 - Aucun gradient decoratif. Les surfaces d'apparat utilisent des couleurs pleines.
 
+## Learning surfaces
+
+- Les annotations sont présentes dans un panneau privé du lecteur, associées au document et à la page.
+- L'assistant documentaire affiche les réponses et les pages sources utilisées.
+- Les quiz et flashcards utilisent des surfaces compactes, lisibles et progressives.
+- Le tableau de bord affiche uniquement les compteurs provenant de l'activité réelle.
+
 ## Material — adaptations web du Liquid Glass
 
 - Effet reserve aux champs, barres d'outils et overlays sur une surface coloree.

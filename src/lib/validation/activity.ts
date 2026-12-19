@@ -42,3 +42,50 @@ export const summarySchema = z.object({
   endPage: z.number().int().min(1),
   language: z.string().min(2).max(8),
 });
+
+export const annotationCreateSchema = z.object({
+  documentId: z.string().uuid(),
+  pageNumber: z.number().int().min(1),
+  selectedText: z.string().trim().max(5000).optional().default(''),
+  note: z.string().trim().min(1).max(5000),
+  color: z.enum(['yellow', 'blue', 'green', 'pink']).default('yellow'),
+  quoteStart: z.number().int().min(0).nullable().optional(),
+  quoteEnd: z.number().int().min(0).nullable().optional(),
+});
+
+export const annotationUpdateSchema = z.object({
+  note: z.string().trim().min(1).max(5000).optional(),
+  color: z.enum(['yellow', 'blue', 'green', 'pink']).optional(),
+  selectedText: z.string().trim().max(5000).optional(),
+});
+
+export const aiChatSchema = z.object({
+  documentId: z.string().uuid(),
+  conversationId: z.string().uuid().optional(),
+  question: z.string().trim().min(3).max(2000),
+  language: z.string().trim().min(2).max(8).default('fr'),
+});
+
+export const flashcardSchema = z.object({
+  documentId: z.string().uuid().optional().nullable(),
+  subject: z.string().trim().max(80).optional().default(''),
+  question: z.string().trim().min(3).max(2000),
+  answer: z.string().trim().min(1).max(5000),
+});
+
+export const quizCreateSchema = z.object({
+  documentId: z.string().uuid(),
+  title: z.string().trim().min(2).max(200).optional(),
+  startPage: z.number().int().min(1).optional(),
+  endPage: z.number().int().min(1).optional(),
+  count: z.number().int().min(1).max(20).default(5),
+  language: z.string().trim().min(2).max(8).default('fr'),
+});
+
+export const flashcardReviewSchema = z.object({
+  quality: z.number().int().min(0).max(5),
+});
+
+export const quizSubmitSchema = z.object({
+  answers: z.array(z.string().max(5000)).min(1).max(20),
+});

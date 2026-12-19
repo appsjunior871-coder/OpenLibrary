@@ -187,6 +187,20 @@ export class MockAiProvider implements AiProvider {
       this.failNext = false;
       throw new AiProviderError('Mock AI failure');
     }
+    if (req.text.includes('tableau JSON valide')) {
+      return {
+        summary: JSON.stringify([
+          {
+            question: 'Quelle notion est présentée dans le document ?',
+            type: 'mcq',
+            choices: ['Une notion du document', 'Une réponse inventée'],
+            answer: 'Une notion du document',
+            explanation: 'Cette réponse est générée uniquement par le fournisseur de test.',
+            pageReferences: [req.pageRange.start],
+          },
+        ]),
+      };
+    }
     return {
       summary: `[mock summary ${req.language} p${req.pageRange.start}-${req.pageRange.end}] ${req.text.slice(0, 80)}`,
     };
