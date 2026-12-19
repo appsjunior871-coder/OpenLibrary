@@ -241,6 +241,7 @@ describe('Lecteur — traduction à la demande', () => {
   it('les annotations personnelles sont persistées et privées', async () => {
     const { POST: create, GET: list } = await import('@/app/api/annotations/route');
     const { PATCH, DELETE } = await import('@/app/api/annotations/[id]/route');
+    const other = await registerStudent('Autre propriétaire');
     actAs(student.token);
     const created = await call(create, 'POST', '/api/annotations', {
       body: {
@@ -262,6 +263,16 @@ describe('Lecteur — traduction à la demande', () => {
     });
     expect(updated.status).toBe(200);
     expect(updated.data.annotation.note).toBe('Note mise à jour.');
+    actAs(other.token);
+    expect(
+      (
+        await call(PATCH, 'PATCH', `/api/annotations/${created.data.annotation.id}`, {
+          params: { id: created.data.annotation.id },
+          body: { note: 'Accès frauduleux.' },
+        })
+      ).status
+    ).toBe(404);
+    actAs(student.token);
     const deleted = await call(DELETE, 'DELETE', `/api/annotations/${created.data.annotation.id}`, {
       params: { id: created.data.annotation.id },
     });
@@ -270,6 +281,8 @@ describe('Lecteur — traduction à la demande', () => {
 
   it('l’assistant documentaire répond à partir des pages et conserve les sources', async () => {
     const { POST } = await import('@/app/api/ai/chat/route');
+    const { GET: getConversation } = await import('@/app/api/ai/conversations/[id]/route');
+    const other = await registerStudent('Autre lecteur IA');
     actAs(student.token);
     const result = await call(POST, 'POST', '/api/ai/chat', {
       body: {
@@ -281,12 +294,22 @@ describe('Lecteur — traduction à la demande', () => {
     expect(result.status).toBe(200);
     expect(result.data.answer).toContain('mock summary');
     expect(result.data.pageReferences.length).toBeGreaterThan(0);
+    actAs(other.token);
+    const isolated = await call(
+      getConversation,
+      'GET',
+      `/api/ai/conversations/${result.data.conversationId}`,
+      { params: { id: result.data.conversationId } }
+    );
+    expect(isolated.status).toBe(404);
   });
 
   it('les flashcards et les quiz sont persistés', async () => {
     const { POST: createCard, GET: listCards } = await import('@/app/api/ai/flashcards/route');
     const { POST: reviewCard } = await import('@/app/api/ai/flashcards/[id]/review/route');
+    const { DELETE: deleteCard } = await import('@/app/api/ai/flashcards/[id]/route');
     const { POST: createQuiz } = await import('@/app/api/ai/quizzes/route');
+    const other = await registerStudent('Autre lecteur flashcards');
     actAs(student.token);
     const card = await call(createCard, 'POST', '/api/ai/flashcards', {
       body: {
@@ -301,6 +324,15 @@ describe('Lecteur — traduction à la demande', () => {
     expect(
       cards.data.items.some((item: { id: string }) => item.id === card.data.flashcard.id)
     ).toBe(true);
+    actAs(other.token);
+    expect(
+      (
+        await call(deleteCard, 'DELETE', `/api/ai/flashcards/${card.data.flashcard.id}`, {
+          params: { id: card.data.flashcard.id },
+        })
+      ).status
+    ).toBe(404);
+    actAs(student.token);
     const reviewed = await call(
       reviewCard,
       'POST',

@@ -44,7 +44,10 @@ export class LibreTranslateProvider implements TranslationProvider {
     } catch (err) {
       if (err instanceof TranslationProviderError) throw err;
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new TranslationProviderError(`LibreTranslate n'a pas répondu en ${this.timeoutMs} ms.`, err);
+        throw new TranslationProviderError(
+          `LibreTranslate n'a pas répondu en ${this.timeoutMs} ms.`,
+          err
+        );
       }
       throw new TranslationProviderError("Échec de l'appel à LibreTranslate.", err);
     } finally {

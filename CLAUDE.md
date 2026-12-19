@@ -139,8 +139,8 @@ npm run db:seed        # 3 PDF d'exemple publiés (nécessite un admin)
 1. Parcourir manuellement toute l'administration avec un compte admin (dépôt PDF réel, approbation, publication, modération, cache, audit) et corriger les détails d'UI.
 2. Valider l'adaptateur OCR avec une vraie clé. DeepL et Gemini sont faits.
 3. Ajouter des tests e2e Playwright (lecture/traduction, admin). La CI (typecheck, tests, build) est en place : `.github/workflows/ci.yml`.
-4. Stockage objet + limiteur partagé pour le déploiement multi-instances.
-5. Recherche plein-texte PostgreSQL.
+4. Provisionner Redis REST pour rendre le limiter partagé en production.
+5. Valider la migration plein-texte `0004_document_search` sur PostgreSQL/Neon.
 
 ## Agent skills
 

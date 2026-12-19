@@ -17,8 +17,7 @@ const cookieStore = {
     }
   },
   delete: (name: string) => cookieMap.delete(name),
-  getAll: () =>
-    Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
+  getAll: () => Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
 };
 
 const headersStore = {

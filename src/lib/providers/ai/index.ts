@@ -188,17 +188,19 @@ export class MockAiProvider implements AiProvider {
       throw new AiProviderError('Mock AI failure');
     }
     if (req.text.includes('tableau JSON valide')) {
+      const countMatch = req.text.match(/exactement (\d+) questions/);
+      const count = countMatch ? Math.max(1, Number(countMatch[1])) : 1;
       return {
-        summary: JSON.stringify([
-          {
-            question: 'Quelle notion est présentée dans le document ?',
+        summary: JSON.stringify(
+          Array.from({ length: count }, (_, index) => ({
+            question: `Quelle notion ${index + 1} est présentée dans le document ?`,
             type: 'mcq',
             choices: ['Une notion du document', 'Une réponse inventée'],
             answer: 'Une notion du document',
             explanation: 'Cette réponse est générée uniquement par le fournisseur de test.',
             pageReferences: [req.pageRange.start],
-          },
-        ]),
+          }))
+        ),
       };
     }
     return {

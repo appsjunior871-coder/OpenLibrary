@@ -21,10 +21,10 @@ export interface TranslationProvider {
 export class TranslationProviderError extends Error {
   constructor(
     message: string,
-    readonly cause?: unknown,
+    readonly cause?: unknown
   ) {
     super(message);
-    this.name = "TranslationProviderError";
+    this.name = 'TranslationProviderError';
   }
 }
 

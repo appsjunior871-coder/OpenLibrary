@@ -23,8 +23,7 @@ const cookieStore = {
     }
   },
   delete: (name: string) => cookieMap.delete(name),
-  getAll: () =>
-    Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
+  getAll: () => Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
 };
 
 const headersStore = {
@@ -50,5 +49,4 @@ vi.mock('next/headers', () => ({
 }));
 
 // Export for tests that need to reset
-export { cookieMap, headersMap } from './mocks/next-headers-state';
-export { resetTestContext } from './mocks/next-headers-state';
+export { cookieMap, headersMap, resetTestContext } from './mocks/next-headers-state';

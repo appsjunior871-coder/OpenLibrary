@@ -78,7 +78,10 @@ export class OpenAICompatibleTranslationProvider implements TranslationProvider 
     } catch (err) {
       if (err instanceof TranslationProviderError) throw err;
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new TranslationProviderError(`Le fournisseur de traduction n'a pas répondu en ${this.timeoutMs} ms.`, err);
+        throw new TranslationProviderError(
+          `Le fournisseur de traduction n'a pas répondu en ${this.timeoutMs} ms.`,
+          err
+        );
       }
       throw new TranslationProviderError("Échec de l'appel au fournisseur de traduction.", err);
     } finally {

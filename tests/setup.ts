@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // Environment: isolated in-memory database, mock providers, temp storage.
 // ---------------------------------------------------------------------------
-import { vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { vi } from 'vitest';
 
 // Create shared maps BEFORE any imports using vi.hoisted
 const { cookieMap, headersMap } = vi.hoisted(() => ({
@@ -30,8 +30,7 @@ vi.mock('next/headers', () => {
       }
     },
     delete: (name: string) => cookieMap.delete(name),
-    getAll: () =>
-      Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
+    getAll: () => Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
   });
 
   const createHeadersStore = () => ({

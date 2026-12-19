@@ -1,4 +1,5 @@
 import { and, desc, eq, lte, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import type { SessionUser } from '../auth/session';
 import { getDb } from '../db/client';
 import {
@@ -13,7 +14,7 @@ import {
 import { getEnv } from '../env';
 import { Errors } from '../http/errors';
 import { getAiProvider } from '../providers/ai';
-import { checkRateLimit } from '../rate-limit';
+import { checkDistributedRateLimit } from '../rate-limit';
 import { canAccessFile, getDocumentById, getPageTexts } from './documents';
 
 // ---------------------------------------------------------------------------
@@ -103,6 +104,22 @@ export async function deleteAnnotation(user: SessionUser, annotationId: string) 
 // ---------------------------------------------------------------------------
 // Grounded document assistant
 // ---------------------------------------------------------------------------
+function extractExplicitSourcePages(answer: string, candidates: number[]) {
+  const candidatesSet = new Set(candidates);
+  const matches = answer.matchAll(
+    /(?:pages?|p\.?)\s*(?:sources?\s*[:：]?\s*)?(\d+(?:\s*(?:[-,]\s*\d+)*)+)/gi
+  );
+  const result = new Set<number>();
+  for (const match of matches) {
+    const numbers = match[1].match(/\d+/g) ?? [];
+    for (const value of numbers) {
+      const page = Number(value);
+      if (candidatesSet.has(page)) result.add(page);
+    }
+  }
+  return Array.from(result).sort((a, b) => a - b);
+}
+
 export async function askDocument(
   user: SessionUser,
   input: { documentId: string; conversationId?: string; question: string; language: string }
@@ -111,7 +128,11 @@ export async function askDocument(
   if (!doc || !canAccessFile(user, doc)) throw Errors.forbidden();
 
   const env = getEnv();
-  const limit = checkRateLimit(`ai:${user.id}`, env.RATE_LIMIT_SUMMARIES_PER_HOUR, 60 * 60 * 1000);
+  const limit = await checkDistributedRateLimit(
+    `ai:${user.id}`,
+    env.RATE_LIMIT_SUMMARIES_PER_HOUR,
+    60 * 60 * 1000
+  );
   if (!limit.allowed) {
     throw Errors.rateLimited(
       'Vous avez atteint votre quota horaire pour l’assistant documentaire.',
@@ -201,7 +222,7 @@ export async function askDocument(
       conversationId,
       role: 'assistant',
       content: answer,
-      pageReferences: referencedPages,
+      pageReferences: extractExplicitSourcePages(answer, referencedPages),
     },
   ]);
 
@@ -217,8 +238,45 @@ export async function askDocument(
   return {
     conversationId,
     answer,
-    pageReferences: referencedPages,
+    pageReferences: extractExplicitSourcePages(answer, referencedPages),
   };
+}
+
+export async function listConversations(user: SessionUser, documentId?: string) {
+  const db = await getDb();
+  const conditions = [eq(aiConversations.userId, user.id)];
+  if (documentId) conditions.push(eq(aiConversations.documentId, documentId));
+  return db
+    .select()
+    .from(aiConversations)
+    .where(and(...conditions))
+    .orderBy(desc(aiConversations.updatedAt));
+}
+
+export async function getConversation(user: SessionUser, conversationId: string) {
+  const db = await getDb();
+  const [conversation] = await db
+    .select()
+    .from(aiConversations)
+    .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, user.id)))
+    .limit(1);
+  if (!conversation) throw Errors.notFound('Conversation introuvable.');
+  const messages = await db
+    .select()
+    .from(aiMessages)
+    .where(eq(aiMessages.conversationId, conversation.id))
+    .orderBy(aiMessages.createdAt);
+  return { conversation, messages };
+}
+
+export async function deleteConversation(user: SessionUser, conversationId: string) {
+  const db = await getDb();
+  const [deleted] = await db
+    .delete(aiConversations)
+    .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, user.id)))
+    .returning({ id: aiConversations.id });
+  if (!deleted) throw Errors.notFound('Conversation introuvable.');
+  return deleted;
 }
 
 // ---------------------------------------------------------------------------
@@ -292,6 +350,16 @@ export async function reviewFlashcard(user: SessionUser, flashcardId: string, qu
   return updated;
 }
 
+export async function deleteFlashcard(user: SessionUser, flashcardId: string) {
+  const db = await getDb();
+  const [deleted] = await db
+    .delete(flashcards)
+    .where(and(eq(flashcards.id, flashcardId), eq(flashcards.userId, user.id)))
+    .returning({ id: flashcards.id });
+  if (!deleted) throw Errors.notFound('Carte introuvable.');
+  return deleted;
+}
+
 // ---------------------------------------------------------------------------
 // Quizzes
 // ---------------------------------------------------------------------------
@@ -349,27 +417,24 @@ export async function createQuiz(
     throw Errors.providerError('Le questionnaire n’a pas pu être généré.');
   }
 
-  let items: {
-    question: string;
-    type: 'mcq' | 'true_false' | 'open';
-    choices?: string[];
-    answer: string;
-    explanation: string;
-    pageReferences: number[];
-  }[];
+  const quizItemSchema = z.object({
+    question: z.string().trim().min(3).max(2000),
+    type: z.enum(['mcq', 'true_false', 'open']),
+    choices: z.array(z.string().trim().min(1).max(500)).min(2).max(10).optional(),
+    answer: z.string().trim().min(1).max(500),
+    explanation: z.string().trim().min(3).max(2000),
+    pageReferences: z.array(z.number().int().min(start).max(end)).max(30).default([]),
+  });
+  let items: z.infer<typeof quizItemSchema>[];
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) throw new Error();
-    items = parsed.filter(item => {
-      if (!item || typeof item !== 'object') return false;
-      const value = item as Record<string, unknown>;
-      return (
-        typeof value.question === 'string' &&
-        typeof value.answer === 'string' &&
-        typeof value.explanation === 'string' &&
-        (value.type === 'mcq' || value.type === 'true_false' || value.type === 'open')
+    const parsed = z.array(quizItemSchema).min(1).max(20).safeParse(JSON.parse(raw));
+    if (!parsed.success) throw new Error();
+    if (parsed.data.length !== input.count) {
+      throw Errors.providerError(
+        `Le fournisseur IA a renvoyé ${parsed.data.length} questions au lieu de ${input.count}.`
       );
-    }) as typeof items;
+    }
+    items = parsed.data;
   } catch {
     throw Errors.providerError('Le fournisseur IA a renvoyé un questionnaire illisible.');
   }
@@ -387,6 +452,17 @@ export async function createQuiz(
     })
     .returning();
   return quiz;
+}
+
+export async function listQuizzes(user: SessionUser, documentId?: string) {
+  const db = await getDb();
+  const conditions = [eq(quizzes.userId, user.id)];
+  if (documentId) conditions.push(eq(quizzes.documentId, documentId));
+  return db
+    .select()
+    .from(quizzes)
+    .where(and(...conditions))
+    .orderBy(desc(quizzes.updatedAt));
 }
 
 export async function submitQuiz(user: SessionUser, quizId: string, answers: string[]) {

@@ -24,6 +24,18 @@ des wrappers serveur avec sessions HttpOnly, permissions centrales et validation
 5. Extension du fournisseur IA aux réponses JSON structurées pour quiz et vocabulaire.
 6. Création d'une stratégie RGPD complète avec export/suppression auditée.
 
+## Corrections de stabilisation vérifiées
+
+- Migration PGlite/PostgreSQL `0003_learning_tools` validée par les tests.
+- Migration `0004_document_search` ajoutée avec vecteur tsvector, index GIN et trigger.
+- Références des réponses IA limitées aux pages explicitement citées par la réponse.
+- Limiteur Redis REST Upstash optionnel ajouté avec fallback mémoire local.
+- Validation Zod des quiz renforcée avant persistance.
+- Suppression privée des flashcards et conversations ajoutée.
+- Workflow CI corrigé pour éviter l'annulation pendant le lint, avec timeout augmenté.
+- Playwright Chromium installé et le smoke test public passe.
+- `https://openlibrary-opal.vercel.app`, `/catalog` et `/api/languages` répondent 200.
+
 ## Sécurité
 
 Les protections existantes sont conservées : session opaque, cookie HttpOnly,
@@ -42,6 +54,7 @@ les droits d'accès au document.
 ## Limites restantes
 
 - Le rate limiting reste en mémoire.
+- Le limiter est distribué uniquement lorsque les variables Redis REST sont configurées.
 - L'OCR réel reste dépendant d'un fournisseur externe.
 - Playwright doit être ajouté aux outils locaux avant une batterie E2E complète.
 - La recherche reste principalement ILIKE jusqu'à l'ajout de tsvector.

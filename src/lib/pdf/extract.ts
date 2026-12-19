@@ -5,6 +5,7 @@
 export const EXTRACTOR_NAME = 'pdfjs';
 export const EXTRACTOR_VERSION = '1';
 
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
 type PdfJsModule = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 let pdfjsPromise: Promise<PdfJsModule> | null = null;
 

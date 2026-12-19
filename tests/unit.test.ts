@@ -343,14 +343,17 @@ describe('Adaptateur LibreTranslate', () => {
 
   it('envoie une chaîne par segment et conserve l’ordre', async () => {
     const seen: Record<string, unknown>[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
-      seen.push(body);
-      return new Response(JSON.stringify({ translatedText: `traduit:${body.q}` }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        seen.push(body);
+        return new Response(JSON.stringify({ translatedText: `traduit:${body.q}` }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      })
+    );
 
     const provider = new LibreTranslateProvider('https://translate.example/', 'secret', 5000);
     const result = await provider.translate({
@@ -367,13 +370,16 @@ describe('Adaptateur LibreTranslate', () => {
   });
 
   it('rejette une réponse sans translatedText', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({}), { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }))
+    );
     await expect(
       new LibreTranslateProvider('https://translate.example', '', 5000).translate({
         segments: ['Hello'],
         sourceLanguage: 'en',
         targetLanguage: 'fr',
-      }),
+      })
     ).rejects.toThrow(/non exploitable/i);
   });
 });

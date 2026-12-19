@@ -7,7 +7,7 @@ import { Errors } from '../http/errors';
 import { directionFor } from '../i18n/language-names';
 import { isTranslatableText } from '../pdf/extract';
 import { getAiProvider } from '../providers/ai';
-import { checkRateLimit } from '../rate-limit';
+import { checkDistributedRateLimit } from '../rate-limit';
 import { recordAudit } from './audit';
 import { getPageTexts, openDocumentForUser } from './documents';
 import { getLanguage } from './languages';
@@ -151,7 +151,7 @@ async function doSummarize(input: {
     };
   }
 
-  const rl = checkRateLimit(
+  const rl = await checkDistributedRateLimit(
     `summary:${input.user.id}`,
     env.RATE_LIMIT_SUMMARIES_PER_HOUR,
     60 * 60 * 1000

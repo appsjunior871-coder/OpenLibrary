@@ -89,7 +89,8 @@ export async function searchCatalog(query: CatalogQuery, viewer: SessionUser | n
         ilike(documents.subtitle, term),
         ilike(documents.author, term),
         ilike(documents.description, term),
-        sql`array_to_string(${documents.keywords}, ' ') ILIKE ${term}`
+        sql`array_to_string(${documents.keywords}, ' ') ILIKE ${term}`,
+        sql`"documents"."search_vector" @@ plainto_tsquery('simple', ${query.q.trim()})`
       )!
     );
   }
@@ -102,11 +103,19 @@ export async function searchCatalog(query: CatalogQuery, viewer: SessionUser | n
 
   const where = and(...conditions);
   const orderBy =
-    query.sort === 'title'
-      ? [asc(documents.title)]
-      : query.sort === 'author'
-        ? [asc(documents.author), asc(documents.title)]
-        : [desc(documents.publishedAt), desc(documents.createdAt)];
+    query.q && query.sort === 'recent'
+      ? [
+          desc(
+            sql`ts_rank("documents"."search_vector", plainto_tsquery('simple', ${query.q.trim()}))`
+          ),
+          desc(documents.publishedAt),
+          desc(documents.createdAt),
+        ]
+      : query.sort === 'title'
+        ? [asc(documents.title)]
+        : query.sort === 'author'
+          ? [asc(documents.author), asc(documents.title)]
+          : [desc(documents.publishedAt), desc(documents.createdAt)];
 
   const [rows, [{ count }]] = await Promise.all([
     db

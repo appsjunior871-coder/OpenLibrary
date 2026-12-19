@@ -39,6 +39,8 @@ const envSchema = z.object({
   RATE_LIMIT_TRANSLATIONS_PER_HOUR: z.coerce.number().int().positive().default(120),
   RATE_LIMIT_SUMMARIES_PER_HOUR: z.coerce.number().int().positive().default(20),
   RATE_LIMIT_LOGIN_PER_15MIN: z.coerce.number().int().positive().default(10),
+  RATE_LIMIT_REDIS_URL: z.string().url().optional(),
+  RATE_LIMIT_REDIS_TOKEN: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

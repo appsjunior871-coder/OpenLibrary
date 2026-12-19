@@ -9,11 +9,10 @@ import { directionFor } from '../i18n/language-names';
 import { isTranslatableText, segmentText } from '../pdf/extract';
 import { getOcrProvider } from '../providers/ocr';
 import { getTranslationProvider, TranslationProviderError } from '../providers/translation';
-import { checkRateLimit } from '../rate-limit';
+import { checkDistributedRateLimit } from '../rate-limit';
 import { recordAudit } from './audit';
 import { getDocumentBuffer, getPageTexts, openDocumentForUser } from './documents';
 import { getLanguage } from './languages';
-import { requirePermission } from '../auth/guards';
 
 export type TranslatedSegment = {
   index: number;
@@ -122,27 +121,23 @@ async function doTranslatePage(input: {
           doc.sourceLanguage
         );
         ocrUsed = true;
-        await db
-          .insert(usageEvents)
-          .values({
-            userId: input.user.id,
-            documentId: doc.id,
-            type: 'ocr',
-            status: 'provider_success',
-            pageNumber: input.pageNumber,
-            provider: ocr.name,
-          });
+        await db.insert(usageEvents).values({
+          userId: input.user.id,
+          documentId: doc.id,
+          type: 'ocr',
+          status: 'provider_success',
+          pageNumber: input.pageNumber,
+          provider: ocr.name,
+        });
       } catch {
-        await db
-          .insert(usageEvents)
-          .values({
-            userId: input.user.id,
-            documentId: doc.id,
-            type: 'ocr',
-            status: 'provider_error',
-            pageNumber: input.pageNumber,
-            provider: ocr.name,
-          });
+        await db.insert(usageEvents).values({
+          userId: input.user.id,
+          documentId: doc.id,
+          type: 'ocr',
+          status: 'provider_error',
+          pageNumber: input.pageNumber,
+          provider: ocr.name,
+        });
       }
     }
     if (!isTranslatableText(text)) {
@@ -233,7 +228,7 @@ async function doTranslatePage(input: {
 
   // 6. Rate limiting applies only when a provider call is needed.
   if (missing.length > 0) {
-    const rl = checkRateLimit(
+    const rl = await checkDistributedRateLimit(
       `translate:${input.user.id}:${input.ip ?? 'unknown'}`,
       env.RATE_LIMIT_TRANSLATIONS_PER_HOUR,
       60 * 60 * 1000

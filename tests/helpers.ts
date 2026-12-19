@@ -1,6 +1,6 @@
-import { vi } from 'vitest';
 import { buildSimplePdf } from '@/lib/pdf/test-pdf';
 import { NextRequest } from 'next/server';
+import { vi } from 'vitest';
 import { cookieMap, headersMap } from './setup';
 
 // Re-export for tests to use
@@ -25,8 +25,7 @@ vi.mock('next/headers', () => {
       }
     },
     delete: (name: string) => cookieMap.delete(name),
-    getAll: () =>
-      Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
+    getAll: () => Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
   });
 
   const createHeadersStore = () => ({

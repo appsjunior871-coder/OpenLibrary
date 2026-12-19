@@ -5,7 +5,7 @@ import { getDb } from '../db/client';
 import { users, type UserPreferences, type UserRole } from '../db/schema';
 import { getEnv } from '../env';
 import { Errors } from '../http/errors';
-import { checkRateLimit } from '../rate-limit';
+import { checkDistributedRateLimit } from '../rate-limit';
 import { recordAudit } from './audit';
 
 const GENERIC_LOGIN_ERROR = 'Identifiants incorrects.';
@@ -65,8 +65,10 @@ export async function loginUser(input: {
   const limitKeyIp = `login:ip:${input.ip ?? 'unknown'}`;
   const limitKeyEmail = `login:email:${input.email}`;
   const window = 15 * 60 * 1000;
-  const byIp = checkRateLimit(limitKeyIp, env.RATE_LIMIT_LOGIN_PER_15MIN * 3, window);
-  const byEmail = checkRateLimit(limitKeyEmail, env.RATE_LIMIT_LOGIN_PER_15MIN, window);
+  const [byIp, byEmail] = await Promise.all([
+    checkDistributedRateLimit(limitKeyIp, env.RATE_LIMIT_LOGIN_PER_15MIN * 3, window),
+    checkDistributedRateLimit(limitKeyEmail, env.RATE_LIMIT_LOGIN_PER_15MIN, window),
+  ]);
   if (!byIp.allowed || !byEmail.allowed) {
     throw Errors.rateLimited(
       'Trop de tentatives de connexion. Réessayez dans quelques minutes.',
